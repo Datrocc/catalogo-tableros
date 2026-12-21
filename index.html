@@ -123,6 +123,16 @@ dialog.ficha::backdrop { background: rgba(12, 16, 14, .62); }
 .navegar button { flex: 1; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo); }
 #fichaOcultar { margin: 0; }
 #fichaOcultar[hidden] { display: none; }
+dialog.clave { width: min(360px, calc(100% - 32px)); padding: 22px; border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie); color: var(--tinta); }
+dialog.clave::backdrop { background: rgba(12, 16, 14, .62); }
+dialog.clave form { display: flex; flex-direction: column; gap: 12px; }
+dialog.clave h2 { margin: 0; font: 600 1.3rem/1.2 var(--titulo); }
+dialog.clave label { font-size: .9rem; color: var(--tinta-suave); }
+dialog.clave input { padding: 10px 12px; border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo); }
+dialog.clave .error { margin: 0; color: var(--oferta); font-size: .9rem; min-height: 1.3em; }
+dialog.clave .acciones { display: flex; gap: 8px; justify-content: flex-end; }
+dialog.clave button { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo); }
+dialog.clave button.principal { background: var(--acento); color: var(--acento-tinta); border-color: var(--acento); font-weight: 700; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: var(--tinta); color: var(--fondo); font-weight: 500; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
 .toast[hidden] { display: none; }
 @media (max-width: 760px) {
@@ -169,7 +179,7 @@ dialog.ficha::backdrop { background: rgba(12, 16, 14, .62); }
 
   <footer class="pie">
     <p>Las imágenes muestran el acabado real de cada tablero. El tono cambia un poco según la pantalla: pide una muestra física antes de decidir.</p>
-    <button type="button" id="entrarDueno">Soy el dueño: elegir qué se muestra</button>
+    <button type="button" id="entrarDueno">Administrar catálogo</button>
   </footer>
 </div>
 
@@ -211,6 +221,18 @@ dialog.ficha::backdrop { background: rgba(12, 16, 14, .62); }
       </div>
     </div>
   </div>
+</dialog>
+<dialog class="clave" id="dlgClave" aria-labelledby="claveTitulo">
+  <form id="formClave">
+    <h2 id="claveTitulo">Entrar como administrador</h2>
+    <label for="claveCampo">Escribe la clave del administrador</label>
+    <input id="claveCampo" type="password" autocomplete="current-password" required>
+    <p class="error" id="claveError" role="alert"></p>
+    <div class="acciones">
+      <button type="button" id="claveCancelar">Cancelar</button>
+      <button type="submit" class="principal">Entrar</button>
+    </div>
+  </form>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -359,6 +381,16 @@ function pintar(lienzo, tex, semilla, z) {
     if (tex.chispa) for (let i = 0; i < w * h / 180; i++) { c.fillStyle = rgba("#ffffff", 0.10 + r() * 0.3); c.fillRect(r() * w, r() * h, 1.2 * z, 1.2 * z); }
   }
 }
+
+/* ───────── Clave del administrador ─────────
+   Aquí solo va la huella de la clave, no la clave. Es una barrera sencilla, no seguridad de servidor. */
+const HUELLA_CLAVE = "6469340f4e0c1732fc81c3c6a30a4e772356b23feee42840b117bf9244304e68";
+async function huella(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("catalogo-tableros:" + t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function recordado() { try { return localStorage.getItem("catalogo-dueno") === HUELLA_CLAVE; } catch (e) { return false; } }
+function entrarComoDueno() { dueno = true; refrescar(); $("barraDueno").scrollIntoView({ block: "nearest" }); }
 
 /* ───────── Estado ───────── */
 let ocultos = new Set();
@@ -716,7 +748,19 @@ crearTarjetas();
 refrescar();
 cargarFotos();
 $("buscar").addEventListener("input", e => { texto = e.target.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); refrescar(); });
-$("entrarDueno").addEventListener("click", () => { dueno = true; refrescar(); $("barraDueno").scrollIntoView({ block: "nearest" }); });
+$("entrarDueno").addEventListener("click", () => {
+  if (recordado()) return entrarComoDueno();
+  $("claveCampo").value = ""; $("claveError").textContent = ""; $("dlgClave").showModal();
+});
+$("claveCancelar").addEventListener("click", () => $("dlgClave").close());
+$("formClave").addEventListener("submit", async e => {
+  e.preventDefault();
+  let bien = false;
+  try { bien = (await huella($("claveCampo").value.trim())) === HUELLA_CLAVE; } catch (x) { bien = false; }
+  if (!bien) { $("claveError").textContent = "Clave incorrecta. Revísala y vuelve a intentar."; $("claveCampo").select(); return; }
+  try { localStorage.setItem("catalogo-dueno", HUELLA_CLAVE); } catch (x) { /* no se recuerda en este equipo */ }
+  $("dlgClave").close(); entrarComoDueno();
+});
 $("salirDueno").addEventListener("click", () => { dueno = false; $("enlaceManual").hidden = true; refrescar(); });
 $("mostrarTodos").addEventListener("click", () => { ocultos.clear(); $("enlaceManual").hidden = true; guardarSeleccion(); refrescar(); });
 $("copiarEnlace").addEventListener("click", copiarEnlace);
