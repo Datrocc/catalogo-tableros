@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Prototipo · Tienda de La Casa del Carpintero</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="tienda.css">
+</head>
+<body>
+<aside class="proto" aria-label="Aviso de prototipo">
+  <p><strong>Prototipo</strong> Productos, precios y existencias de ejemplo. No se cobra ni se envía nada: todo queda en este navegador.</p>
+  <nav aria-label="Partes del prototipo">
+    <a href="#/">Tienda</a>
+    <a href="#/panel">Panel del almacén</a>
+    <button type="button" data-acc="reiniciar">Reiniciar</button>
+  </nav>
+</aside>
+
+<div id="vista"></div>
+
+<!-- La escena 3D se crea una sola vez y se mueve a la ficha del tablero cuando se abre. -->
+<div id="almacen3d" hidden>
+  <div class="escena" id="escena">
+    <canvas id="lienzo3d" tabindex="0" aria-label="Vista 3D del tablero. Arrastra para girar; usa las flechas del teclado para girar y más o menos para acercar."></canvas>
+    <canvas id="lienzoPlano" hidden aria-label="Vista plana del acabado"></canvas>
+    <p class="pista" id="pista"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript><p style="padding:16px">Este prototipo necesita JavaScript.</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="tableros3d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
