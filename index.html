@@ -138,9 +138,30 @@ dialog.clave button.principal { background: var(--acento); color: var(--acento-t
 @media (max-width: 760px) {
   .pagina { padding: 20px 16px 32px; }
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .buscar { width: 100%; }
+  .filtros { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtros button { flex: none; white-space: nowrap; }
+  .datos { padding: 10px 12px 12px; }
+  .datos h2 { font-size: 1.05rem; }
+  .interruptor { margin: 0 12px 12px; }
+  /* En el celular la barra del administrador va abajo, siempre a la mano. */
+  .barra-dueno { position: fixed; top: auto; left: 8px; right: 8px; bottom: 8px; padding: 10px 12px; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+  .barra-dueno .texto { flex: 1 1 100%; }
+  .barra-dueno span { display: none; }
+  .barra-dueno .acciones { flex: 1 1 100%; flex-wrap: nowrap; }
+  .barra-dueno button { padding: 9px 8px; font-size: .9rem; flex: 1 1 auto; white-space: nowrap; }
+  body.modo-dueno .pagina { padding-bottom: 170px; }
+  body.modo-dueno .toast { bottom: 150px; }
+  /* La ficha ocupa toda la pantalla y el modelo 3D se queda arriba mientras se eligen las opciones. */
+  dialog.ficha { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border: 0; border-radius: 0; }
   .ficha-cuerpo { grid-template-columns: minmax(0, 1fr); }
-  .escena { height: 46vh; min-height: 260px; }
-  .panel { padding: 16px; }
+  .escena { position: sticky; top: 0; z-index: 2; height: 42vh; min-height: 230px; }
+  .panel { padding: 16px; gap: 13px; }
+  .cerrar { position: fixed; top: 10px; right: 10px; z-index: 3; background: var(--superficie); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  #opVista { flex-wrap: nowrap; }
+  #opVista button { flex: 1 1 auto; padding: 9px 6px; font-size: .9rem; white-space: nowrap; }
+  .pista { font-size: .8rem; bottom: 6px; }
 }
 </style>
 </head>
@@ -160,10 +181,10 @@ dialog.clave button.principal { background: var(--acento); color: var(--acento-t
   <section class="barra-dueno" id="barraDueno" hidden aria-label="Elegir qué ven los clientes">
     <div class="texto">
       <strong id="cuentaDueno">Todos los tableros están visibles</strong>
-      <span>Apaga los que no manejas. Tus clientes solo verán los encendidos si les envías el enlace de este botón.</span>
+      <span>Apaga los que no manejas. Tus clientes solo verán los encendidos si les envías el enlace que copias aquí.</span>
     </div>
     <div class="acciones">
-      <button type="button" class="principal" id="copiarEnlace">Copiar enlace para clientes</button>
+      <button type="button" class="principal" id="copiarEnlace" aria-label="Copiar enlace para clientes">Copiar enlace</button>
       <button type="button" id="mostrarTodos">Encender todos</button>
       <button type="button" id="salirDueno">Terminar</button>
     </div>
@@ -390,7 +411,7 @@ async function huella(t) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 function recordado() { try { return localStorage.getItem("catalogo-dueno") === HUELLA_CLAVE; } catch (e) { return false; } }
-function entrarComoDueno() { dueno = true; refrescar(); $("barraDueno").scrollIntoView({ block: "nearest" }); }
+function entrarComoDueno() { dueno = true; refrescar(); avisar("Apaga los tableros que no manejas y luego copia el enlace para tus clientes."); }
 
 /* ───────── Estado ───────── */
 let ocultos = new Set();
@@ -435,8 +456,9 @@ function crearTarjetas() {
     const datos = document.createElement("div"); datos.className = "datos";
     const h = document.createElement("h2"); h.textContent = p.n;
     const g = document.createElement("span"); g.className = "grupo"; g.textContent = NOMBRE_CAT[p.cat] + (p.tipos.length ? " · " + p.tipos.join(" y ") : "");
-    const m = document.createElement("span"); m.className = "medidas"; m.textContent = medida(p) + " · " + espesores(p);
-    datos.append(h, g, m); abrir.append(mu, datos);
+    const m = document.createElement("span"); m.className = "medidas"; m.textContent = medida(p);
+    const es = document.createElement("span"); es.className = "medidas"; es.textContent = espesores(p);
+    datos.append(h, g, m, es); abrir.append(mu, datos);
     abrir.addEventListener("click", () => abrirFicha(i));
     const inter = document.createElement("button"); inter.type = "button"; inter.className = "interruptor"; inter.hidden = true;
     inter.addEventListener("click", () => alternar(i));
@@ -476,7 +498,7 @@ function refrescar() {
     t.inter.textContent = apagado ? "Oculto" : "Visible";
   });
   $("vacio").hidden = hay > 0;
-  $("barraDueno").hidden = !dueno;
+  $("barraDueno").hidden = !dueno; document.body.classList.toggle("modo-dueno", dueno);
   $("entrarDueno").hidden = dueno;
   const enc = P.length - ocultos.size;
   $("cuentaDueno").textContent = ocultos.size ? enc + " de " + P.length + " tableros visibles" : "Los " + P.length + " tableros están visibles";
@@ -743,6 +765,7 @@ function mover(paso) {
 }
 
 /* ───────── Arranque ───────── */
+if (window.matchMedia("(pointer: coarse)").matches) $("pista").textContent = "Arrastra para girar. Pellizca para acercar.";
 cargarSeleccion();
 crearTarjetas();
 refrescar();
