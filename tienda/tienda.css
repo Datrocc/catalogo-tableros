@@ -229,3 +229,11 @@ tr.actual th, tr.actual td { background: var(--verde-claro); }
 /* Aviso de la pantalla de pago simulado. */
 .simulacion { border: 2px dashed var(--tinta); border-radius: 10px; padding: 14px; background: #FFF6D6; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
 .simulacion strong { text-transform: uppercase; letter-spacing: .05em; font-size: 14px; }
+
+/* Las imágenes abren la ficha del producto. */
+a.abre { display: block; flex: none; color: inherit; text-decoration: none; }
+.card a.abre:hover .foto { filter: brightness(.96); }
+.muestras a { display: block; border-radius: 6px; }
+/* Botón Atrás del panel. */
+.con-atras { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.con-atras a { min-height: 44px; display: flex; align-items: center; gap: 6px; color: #fff; text-decoration: none; font-weight: 600; }

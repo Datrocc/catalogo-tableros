@@ -154,7 +154,7 @@ function poner(id, cant) {
 /* ───────── Piezas comunes ───────── */
 const ATRAS = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const enlaceCarrito = () => `<a href="#/carrito">Carrito (${lineas().length})</a>`;
-const cab = (atras, texto, conCarrito, extra) => `<header class="cab"><div class="fila"><a href="${atras}">${ATRAS}${texto}</a>${conCarrito ? enlaceCarrito() : ""}</div>${extra || ""}</header>`;
+const cab = (atras, texto, conCarrito, extra, fijo) => `<header class="cab"><div class="fila"><a href="${atras}"${fijo ? "" : ' data-acc="atras"'}>${ATRAS}${fijo ? texto : "Atrás"}</a>${conCarrito ? enlaceCarrito() : ""}</div>${extra || ""}</header>`;
 const pronto = (texto, msg, clase) => `<button type="button" class="${clase || "btn borde"}" data-acc="pronto" data-msg="${h(msg)}">${texto}</button>`;
 function disponibilidad(ex) {
   return ex <= 0 ? '<p class="disp agotado">Agotado. Llega pronto</p>' : ex <= 5 ? `<p class="disp poco">Quedan ${ex}</p>` : '<p class="disp">Disponible</p>';
@@ -185,7 +185,7 @@ function fichas() {
 function tarjeta(f, nivel, conBoton) {
   const sello = f.oferta ? ' <span class="sello">Oferta</span>' : "";
   if (f.tipo === "t") return `<article class="card">
-<img class="foto" src="../fotos/${FOTOS[f.i]}.jpg" alt="" loading="lazy">
+<a class="abre" href="#/tablero/${f.i}" tabindex="-1" aria-hidden="true"><img class="foto" src="../fotos/${FOTOS[f.i]}.jpg" alt="" loading="lazy"></a>
 <div class="cuerpo"><h${nivel} class="nom"><a href="#/tablero/${f.i}">${h(f.nombre)}</a></h${nivel}>
 <p class="sub">${f.sub}</p>
 ${f.oferta ? `<p class="antes empuje"><span class="oculto-visual">Antes </span>${plata(f.a.lista)}</p><p class="precio">${plata(f.precio)}${sello}</p>` : `<p class="precio empuje">${plata(f.precio)}</p>`}
@@ -194,7 +194,7 @@ ${f.hay ? `<button type="button" class="btn" data-acc="agregar" data-id="${f.a.i
 <a class="btn borde" href="#/tablero/${f.i}">Ver en 3D</a></div></article>`;
   const a = f.a;
   return `<article class="card">
-${dibujo(a.cod)}
+<a class="abre" href="${a.url}" tabindex="-1" aria-hidden="true">${dibujo(a.cod)}</a>
 <div class="cuerpo"><h${nivel} class="nom"><a href="${a.url}">${h(a.nombre)}</a></h${nivel}>
 <p class="sub">[MARCA]</p>
 ${a.oferta ? `<p class="antes empuje"><span class="oculto-visual">Antes </span>${plata(a.lista)}</p><p class="precio">${plata(a.precio)}${sello}</p>` : `<p class="precio empuje">${plata(a.precio)}</p>`}
@@ -223,7 +223,7 @@ function vistaInicio() {
 <p style="font-size:15px">${hasta ? "Precios rebajados hasta el " + fechaDia(hasta) + "." : "Precios rebajados por pocos días."} Aplican en línea y en el local.</p>
 <a class="btn oscuro" href="#/buscar?ofertas=1">Ver las ofertas</a></section>
 <section class="caja gancho" style="padding:16px;gap:12px"><h2 class="t" style="font-size:24px;line-height:1.1">Gira el tablero en 3D antes de comprar</h2>
-<div class="muestras" role="img" aria-label="Cinco acabados de melamina: Sonoma, Wengue, Gris Grafito, Blanco Nieve y Cerezo">${[28, 9, 17, 8, 11].map(i => `<img src="../fotos/${FOTOS[i]}.jpg" alt="">`).join("")}</div>
+<div class="muestras">${[28, 9, 17, 8, 11].map(i => `<a href="#/tablero/${i}" aria-label="Ver ${P[i].n} en 3D"><img src="../fotos/${FOTOS[i]}.jpg" alt=""></a>`).join("")}</div>
 <p class="suave" style="font-size:15px">Melaminas, alto brillo, MDF y triplex, con sus espesores y medidas.</p>
 <a class="btn" href="#/buscar?cat=tableros">Ver los tableros</a></section>
 </div>
@@ -269,7 +269,7 @@ function pintarResultados() {
   $("sinResultados").hidden = l.length > 0;
 }
 function cambioBusqueda(conChips) {
-  ultimaBusqueda = hashBusqueda(); history.replaceState(null, "", ultimaBusqueda);
+  ultimaBusqueda = hashBusqueda(); history.replaceState(history.state, "", ultimaBusqueda);
   if (conChips) { const foco = claveFoco(); $("chips").innerHTML = chipsBusqueda(); if (foco) { const el = document.querySelector(foco); if (el) el.focus(); } }
   pintarResultados();
 }
@@ -417,7 +417,7 @@ function vistaCarrito() {
 ${cab(ultimaBusqueda, "Seguir comprando", false, `<h1 class="t" style="font-size:30px;padding:0 4px 8px">Tu carrito, ${plural(ls.length, "producto", "productos")}</h1>`)}
 <main><div class="dos">
 <section class="seccion" style="flex-grow:1.4">${ls.map(l => `<article class="item">
-${l.a.foto ? `<img class="foto" src="${l.a.foto}" alt="">` : dibujo(l.a.cod)}
+<a class="abre" href="${l.a.url}" tabindex="-1" aria-hidden="true">${l.a.foto ? `<img class="foto" src="${l.a.foto}" alt="">` : dibujo(l.a.cod)}</a>
 <div class="info"><h2><a href="${l.a.url}">${h(l.a.nombre)}</a></h2>
 <p style="font-size:14px" class="${l.a.ex <= 5 ? "disp poco" : "suave"}">${plata(l.a.precio)} ${l.a.unidad}${l.a.oferta ? ", en oferta" : ""}${l.a.ex <= 5 ? ". Quedan " + l.a.ex : ""}</p>
 <div class="fila-titulo"><div class="cantidad" role="group" aria-label="Cantidad de ${h(l.a.nombre)}"><button type="button" class="paso" data-acc="baja" data-id="${l.a.id}" aria-label="Quitar una unidad"${l.cant <= 1 ? " disabled" : ""}>−</button><span>${l.cant}</span><button type="button" class="paso" data-acc="sube" data-id="${l.a.id}" aria-label="Agregar una unidad"${l.cant >= l.a.ex ? " disabled" : ""}>+</button></div>
@@ -509,7 +509,7 @@ function vistaPedido(r) {
   const enLinea = p.pago === "linea";
   const texto = "Mi pedido en La Casa del Carpintero: " + p.cod + "\n" + p.items.map(i => i.cant + " × " + i.nombre).join("\n") + "\nTotal: " + plata(p.total);
   return {
-    t: "Pedido " + p.cod, html: `<div class="pag">${cab("#/", "Inicio", false)}
+    t: "Pedido " + p.cod, html: `<div class="pag">${cab("#/", "Inicio", false, "", true)}
 <main class="angosto">
 <section class="codigo">${enLinea ? '<p class="sello" style="background:#16241F;color:#fff;font-size:14px;padding:4px 10px">Pago aprobado (simulado)</p>' : ""}<h1 style="font-size:17px;font-weight:600">Muestra este código en el mostrador</h1>
 <p class="t num">${p.cod}</p>${QR}
@@ -534,7 +534,7 @@ ${pronto("Cómo llegar", "Falta la dirección del almacén para abrir el mapa.",
 /* ───────── Panel del almacén ───────── */
 let panelCat = "herrajes", filtroPed = "todos";
 const of = { cod: "", precio: "", desde: dia(0), hasta: "", error: "" };
-const cabPanel = () => `<header class="cab-panel"><p class="t">La Casa del Carpintero <span>Panel del almacén</span></p>
+const cabPanel = () => `<header class="cab-panel"><div class="con-atras"><a href="#/" data-acc="atras">${ATRAS}Atrás</a><p class="t">La Casa del Carpintero <span>Panel del almacén</span></p></div>
 <form data-form="codigo"><label for="cod">Buscar pedido por código</label><input id="cod" class="campo" type="text" placeholder="CC-4827" autocomplete="off"><button class="btn amarillo">Buscar</button></form></header>`;
 const menuPanel = enPedidos => `<nav class="menu" aria-label="Secciones del panel">
 <a href="#/panel"${enPedidos ? "" : ' aria-current="page"'}>Productos</a>
@@ -700,6 +700,7 @@ const ACCIONES = {
   medio(b) { medio = b.dataset.v; dibujar(true); },
   pagoAprobado() { pagoRechazado = false; pagar(); },
   pagoRechazado() { pagoRechazado = true; dibujar(true); window.scrollTo(0, 0); },
+  atras(b, e) { if (history.state && history.state.n > 0) { e.preventDefault(); history.back(); } },
   sube: b => cambiarCantidad(b.dataset.id, 1),
   baja: b => cambiarCantidad(b.dataset.id, -1),
   quitar(b) { delete estado.carrito[b.dataset.id]; guardar(); dibujar(true); avisar("Producto quitado del carrito."); },
@@ -708,7 +709,7 @@ const ACCIONES = {
     estado.ocultos = estado.ocultos.filter(c => !cods.includes(c)); guardar(); dibujar(true); avisar("Publicados los " + cods.length + " productos.");
   },
   terminar(b) { delete estado.ofertas[b.dataset.id]; guardar(); dibujar(true); avisar("Oferta terminada. El producto volvió al precio de Loggro."); },
-  filtroPed(b) { filtroPed = b.dataset.v; if (ruta().partes[2]) { history.replaceState(null, "", "#/panel/pedidos"); } dibujar(true); },
+  filtroPed(b) { filtroPed = b.dataset.v; if (ruta().partes[2]) { history.replaceState(history.state, "", "#/panel/pedidos"); } dibujar(true); },
   alistado(b) { buscarPedido(b.dataset.id).estado = "listo"; guardar(); dibujar(true); avisar("Pedido " + b.dataset.id + " listo para recoger."); },
   entregado(b) { const p = buscarPedido(b.dataset.id); p.estado = "entregado"; guardar(); dibujar(true); avisar("Pedido " + p.cod + " entregado."); },
   ir(b, e) { if (ruta().partes.length === 1) { e.preventDefault(); $(b.dataset.v).scrollIntoView({ behavior: "smooth" }); } }
@@ -747,7 +748,13 @@ document.addEventListener("change", e => {
     guardar(); dibujar(true); avisar(t.checked ? "Publicado: ya se ve en la tienda." : "Oculto: ya no se ve en la tienda.");
   }
 });
-window.addEventListener("hashchange", () => { cantProd = 1; errores = {}; of.error = ""; pagoRechazado = false; dibujar(false); });
+window.addEventListener("hashchange", () => {
+  if (!history.state) history.replaceState({ n: profundidad + 1 }, "");
+  profundidad = history.state.n;
+  cantProd = 1; errores = {}; of.error = ""; pagoRechazado = false; dibujar(false); });
 
+let profundidad = 0;
+if (!history.state) history.replaceState({ n: 0 }, "");
+profundidad = history.state.n;
 cargar();
 dibujar(false);
