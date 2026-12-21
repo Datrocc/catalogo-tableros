@@ -99,11 +99,11 @@ button { cursor: pointer; }
 dialog.ficha { width: min(1080px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--linea); border-radius: 16px; background: var(--superficie); color: var(--tinta); overflow: auto; }
 dialog.ficha::backdrop { background: rgba(12, 16, 14, .62); }
 .ficha-cuerpo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
-.escena { position: relative; min-height: min(68vh, 560px); background: radial-gradient(120% 90% at 50% 20%, var(--escena-a), var(--escena-b)); }
+.escena { position: relative; min-height: min(68vh, 560px); background: #e6e3dc; }
 .escena canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .escena canvas:active { cursor: grabbing; }
 .escena canvas[hidden] { display: none; }
-.pista { position: absolute; left: 12px; right: 12px; bottom: 10px; margin: 0; font-size: .85rem; color: var(--tinta-suave); pointer-events: none; text-align: center; }
+.pista { position: absolute; left: 12px; right: 12px; bottom: 10px; margin: 0; font-size: .85rem; color: #4d5650; pointer-events: none; text-align: center; }
 .panel { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .panel h2 { margin: 0; font: 800 clamp(1.6rem, 3.4vw, 2.2rem)/1.05 var(--titulo); letter-spacing: -0.01em; text-wrap: balance; }
@@ -533,63 +533,115 @@ function cargarFotos() {
     img.onload = () => {
       fotos.set(i, img); const t = tarjetas[i];
       t.cv.replaceWith(img); t.mu.classList.remove("brillo");
-      if (enFicha === i && $("ficha").open) { if (G) armar(); else vistaPlana(); }
+      if (enFicha === i && $("ficha").open) { if (G) { soltarCache(); armar(); } else vistaPlana(); }
     };
     img.src = "fotos/" + nombre + ".jpg";
   });
 }
-/* Mosaico cuadrado con la foto real, con la veta en vertical, y el tamaño en metros que representa. */
-function mosaico(i) {
-  const img = fotos.get(i); if (!img || SOLO_TARJETA.has(i)) return null;
-  const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const c = cv.getContext("2d");
-  let w = img.naturalWidth, h = img.naturalHeight;
-  if (GIRO.has(i)) { c.translate(512, 512); c.rotate(Math.PI / 2); c.drawImage(img, -512, -512, 1024, 1024); [w, h] = [h, w]; }
-  else c.drawImage(img, 0, 0, 1024, 1024);
-  try { c.getImageData(0, 0, 1, 1); } catch (e) { return null; } // abierto como archivo suelto, el navegador no presta la foto al 3D
-  const k = (P[i].tex.t === "marmol" ? 1.2 : 0.8) / Math.min(w, h);
-  return { cv, tw: w * k, th: h * k };
+
+/* ───────── Superficie real para el 3D ─────────
+   Un mosaico cuadrado con la foto del acabado (veta en vertical) y el tamaño en metros que representa.
+   Encima va un detalle fino de fibra y poro para que de cerca no se vea borroso. */
+const TAM = window.matchMedia("(pointer: coarse)").matches ? 1024 : 2048;
+let ruido = null;
+function lienzo(t) { const cv = document.createElement("canvas"); cv.width = cv.height = t; return cv; }
+function patronRuido(c) {
+  if (!ruido) {
+    ruido = lienzo(128); const x = ruido.getContext("2d"), d = x.createImageData(128, 128), r = azar(99);
+    for (let k = 0; k < d.data.length; k += 4) { const v = r() * 255 | 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; }
+    x.putImageData(d, 0, 0);
+  }
+  return c.createPattern(ruido, "repeat");
 }
-function texReal(m, ancho, alto, desde) {
-  const t = textura(m.cv); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
-  t.repeat.set(ancho / m.tw, alto / m.th); t.offset.set((desde || 0) / m.tw, 0); return t;
+/* Une el borde izquierdo con el derecho para que la veta se repita a lo ancho sin costura ni efecto espejo. */
+function sinCostura(cv) {
+  const T = cv.width, centro = lienzo(T), x = centro.getContext("2d");
+  x.drawImage(cv, 0, 0);
+  const g = x.createLinearGradient(0, 0, T, 0);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.14, "#000"); g.addColorStop(.86, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, T, T);
+  const corrida = lienzo(T), y = corrida.getContext("2d"); y.drawImage(cv, T / 2, 0); y.drawImage(cv, -T / 2, 0);
+  const c = cv.getContext("2d"); c.drawImage(corrida, 0, 0); c.drawImage(centro, 0, 0);
+}
+function detalle(cv, tex) {
+  if (tex.brillo) return;
+  const c = cv.getContext("2d"), T = cv.width, r = azar(7), e = T / 2048;
+  if (tex.t === "madera") for (let k = 0; k < T * 7; k++) {
+    c.fillStyle = rgba(r() < .6 ? "#000000" : "#ffffff", .03 + r() * .06);
+    c.fillRect(r() * T, r() * T, Math.max(1, e), (30 + r() * 170) * e);
+  }
+  c.save(); c.globalCompositeOperation = "overlay"; c.globalAlpha = tex.t === "madera" ? .11 : .07;
+  c.fillStyle = patronRuido(c); c.fillRect(0, 0, T, T); c.restore();
+}
+function mosaico(i) {
+  const p = P[i], img = fotos.get(i);
+  let cv = lienzo(TAM), tw = 1, th = 1, real = false;
+  if (img && !SOLO_TARJETA.has(i)) {
+    const c = cv.getContext("2d"); let w = img.naturalWidth, h = img.naturalHeight;
+    c.imageSmoothingQuality = "high";
+    if (GIRO.has(i)) { c.translate(TAM / 2, TAM / 2); c.rotate(Math.PI / 2); c.drawImage(img, -TAM / 2, -TAM / 2, TAM, TAM); c.setTransform(1, 0, 0, 1, 0, 0); [w, h] = [h, w]; }
+    else c.drawImage(img, 0, 0, TAM, TAM);
+    try { c.getImageData(0, 0, 1, 1); real = true; const k = (p.tex.t === "marmol" ? 1.2 : 0.8) / Math.min(w, h); tw = w * k; th = h * k; }
+    catch (e) { cv = lienzo(TAM); } // abierto como archivo suelto, el navegador no presta la foto al 3D
+  }
+  if (!real) pintar(cv, p.tex, i + 1, TAM / 360);
+  if (p.tex.t === "madera" || p.tex.t === "textil") sinCostura(cv);
+  detalle(cv, p.tex);
+  return { cv, tw, th };
 }
 
 /* ───────── Vista 3D ───────── */
 const VISTAS = [
   ["muestra", "Muestra", p => "Muestra de 30 × 42 cm. El borde deja ver el espesor elegido."],
-  ["tablero", "Tablero completo", p => "Tablero de " + medida(p) + " junto a una persona de 1,70 m."],
+  ["tablero", "Tablero completo", p => "Tablero de " + medida(p) + " recostado en la pared, junto a una persona de 1,70 m."],
   ["mueble", "En un mueble", p => "Mueble bajo de 90 cm de ejemplo, con este acabado."]
 ];
 let G = null;
-const orb = { th: .7, ph: 1.0, r: 1, min: .3, max: 8, ty: 0, tx: 0, libre: true };
+const orb = { th: .7, ph: 1.0, r: 1, min: .3, max: 8, ty: 0, tx: 0, tz: 0, lim: 0, base: 0, libre: true };
 const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FONDO = 0xe6e3dc;
+const girar = v => orb.lim ? Math.min(orb.lim, Math.max(-orb.lim, v)) : v;
 
 function iniciar3D() {
   if (G) return G;
   if (!window.THREE) return null;
   let render;
-  try { render = new THREE.WebGLRenderer({ canvas: $("lienzo3d"), antialias: true, alpha: true }); } catch (e) { return null; }
+  try { render = new THREE.WebGLRenderer({ canvas: $("lienzo3d"), antialias: true }); } catch (e) { return null; }
   render.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   render.outputEncoding = THREE.sRGBEncoding;
-  render.toneMapping = THREE.ACESFilmicToneMapping; render.toneMappingExposure = 1.05;
+  render.toneMapping = THREE.ACESFilmicToneMapping; render.toneMappingExposure = 0.98;
   render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFSoftShadowMap;
-  const escena = new THREE.Scene();
-  const camara = new THREE.PerspectiveCamera(34, 1, 0.02, 60);
-  escena.add(new THREE.HemisphereLight(0xffffff, 0x8a8f88, 0.45));
-  const sol = new THREE.DirectionalLight(0xffffff, 0.85); sol.position.set(2.6, 4.5, 3.2); sol.castShadow = true;
-  sol.shadow.mapSize.set(1024, 1024); sol.shadow.camera.left = -3; sol.shadow.camera.right = 3; sol.shadow.camera.top = 3.5; sol.shadow.camera.bottom = -1; sol.shadow.bias = -0.0006;
-  escena.add(sol);
-  // Entorno sencillo para los reflejos del alto brillo: una sala clara con dos ventanas.
-  const sala = new THREE.Scene(); sala.background = new THREE.Color(0xcfd4cf);
-  const luz = new THREE.MeshBasicMaterial({ color: 0xffffff }), sombra = new THREE.MeshBasicMaterial({ color: 0x565c58 });
-  [[0, 6, 0, 8, .2, 8, luz], [-7, 2, 1, .2, 5, 4, luz], [7, 1, -2, .2, 3, 3, luz], [0, -3, 0, 14, .2, 14, sombra], [0, 2, -8, 10, 6, .2, sombra]].forEach(a => {
+  const escena = new THREE.Scene(); escena.background = new THREE.Color(FONDO); escena.fog = new THREE.Fog(FONDO, 5, 14);
+  const camara = new THREE.PerspectiveCamera(30, 1, 0.02, 80);
+  escena.add(new THREE.HemisphereLight(0xffffff, 0xbdb8ae, 0.5));
+  const sol = new THREE.DirectionalLight(0xfff3e4, 0.95); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.radius = 5;
+  escena.add(sol); escena.add(sol.target);
+  // Estudio para los reflejos: techo luminoso, dos ventanales y paredes en penumbra.
+  const sala = new THREE.Scene(); sala.background = new THREE.Color(0xc9cbc6);
+  const luz = new THREE.MeshBasicMaterial({ color: 0xffffff }), tibia = new THREE.MeshBasicMaterial({ color: 0xffe9cf }), sombra = new THREE.MeshBasicMaterial({ color: 0x4d524e });
+  [[0, 6, 0, 9, .2, 9, luz], [-7, 2.5, 1, .2, 5, 5, luz], [7, 1.5, -2, .2, 3, 4, tibia], [0, -3, 0, 14, .2, 14, sombra], [0, 2, -8, 12, 7, .2, sombra], [0, 2, 9, 5, 4, .2, luz]].forEach(a => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(a[3], a[4], a[5]), a[6]); m.position.set(a[0], a[1], a[2]); sala.add(m);
   });
   const pm = new THREE.PMREMGenerator(render); escena.environment = pm.fromScene(sala, 0.04).texture; pm.dispose();
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  // Piso con un grano muy leve, pared y guardaescoba.
+  const gp = lienzo(256); pintar(gp, { t: "nucleo", c: "#d8d4cb" }, 3, 1);
+  const xp = gp.getContext("2d"); xp.fillStyle = rgba("#d8d4cb", .72); xp.fillRect(0, 0, 256, 256);
+  const tp = new THREE.CanvasTexture(gp); tp.encoding = THREE.sRGBEncoding; tp.wrapS = tp.wrapT = THREE.RepeatWrapping; tp.repeat.set(170, 170);
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tp, roughness: 0.93, envMapIntensity: 0.25 }));
   piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
+  const muro = new THREE.Group();
+  const pared = new THREE.Mesh(new THREE.PlaneGeometry(60, 9), new THREE.MeshStandardMaterial({ color: 0xf0ede7, roughness: 1, envMapIntensity: 0.2 }));
+  pared.position.y = 4.5; pared.receiveShadow = true; muro.add(pared);
+  const guarda = new THREE.Mesh(new THREE.BoxGeometry(60, 0.08, 0.012), new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.6 }));
+  guarda.position.set(0, 0.04, 0.006); guarda.receiveShadow = true; muro.add(guarda); escena.add(muro);
+  // Sombra de contacto: una mancha suave bajo el objeto, que lo asienta en el piso.
+  const gs = lienzo(128), xs = gs.getContext("2d"), rg = xs.createRadialGradient(64, 64, 0, 64, 64, 64);
+  rg.addColorStop(0, "rgba(0,0,0,.55)"); rg.addColorStop(.55, "rgba(0,0,0,.22)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+  xs.fillStyle = rg; xs.fillRect(0, 0, 128, 128);
+  const contacto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gs), transparent: true, depthWrite: false }));
+  contacto.rotation.x = -Math.PI / 2; contacto.position.y = 0.002; escena.add(contacto);
   const grupo = new THREE.Group(); escena.add(grupo);
-  G = { render, escena, camara, grupo, cuadro: 0, aniso: render.capabilities.getMaxAnisotropy() };
+  G = { render, escena, camara, grupo, sol, muro, contacto, persona: null, cache: null, cuadro: 0, aniso: render.capabilities.getMaxAnisotropy() };
   conectarControles($("lienzo3d"));
   new ResizeObserver(ajustar).observe($("escena"));
   return G;
@@ -607,8 +659,8 @@ function conectarControles(cv) {
     const antes = dedos.get(e.pointerId); if (!antes) return;
     dedos.set(e.pointerId, [e.clientX, e.clientY]);
     if (dedos.size === 1) {
-      orb.th -= (e.clientX - antes[0]) * 0.008;
-      orb.ph = Math.min(1.53, Math.max(0.2, orb.ph - (e.clientY - antes[1]) * 0.006));
+      orb.th = girar(orb.th - (e.clientX - antes[0]) * 0.008);
+      orb.ph = Math.min(1.5, Math.max(0.2, orb.ph - (e.clientY - antes[1]) * 0.006));
     } else if (dedos.size === 2) {
       const p = [...dedos.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
       if (pellizco) orb.r = Math.min(orb.max, Math.max(orb.min, orb.r * pellizco / d));
@@ -619,8 +671,8 @@ function conectarControles(cv) {
   cv.addEventListener("wheel", e => { e.preventDefault(); orb.libre = false; orb.r = Math.min(orb.max, Math.max(orb.min, orb.r * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
   cv.addEventListener("keydown", e => {
     const k = e.key; let usado = true;
-    if (k === "ArrowLeft") orb.th -= 0.15; else if (k === "ArrowRight") orb.th += 0.15;
-    else if (k === "ArrowUp") orb.ph = Math.max(0.2, orb.ph - 0.1); else if (k === "ArrowDown") orb.ph = Math.min(1.53, orb.ph + 0.1);
+    if (k === "ArrowLeft") orb.th = girar(orb.th - 0.15); else if (k === "ArrowRight") orb.th = girar(orb.th + 0.15);
+    else if (k === "ArrowUp") orb.ph = Math.max(0.2, orb.ph - 0.1); else if (k === "ArrowDown") orb.ph = Math.min(1.5, orb.ph + 0.1);
     else if (k === "+" || k === "=") orb.r = Math.max(orb.min, orb.r * 0.9); else if (k === "-") orb.r = Math.min(orb.max, orb.r * 1.1);
     else usado = false;
     if (usado) { orb.libre = false; e.preventDefault(); }
@@ -628,32 +680,44 @@ function conectarControles(cv) {
 }
 function cuadro() {
   if (!G || !$("ficha").open) { if (G) G.cuadro = 0; return; }
-  if (orb.libre && !quieto) orb.th += 0.0035;
+  if (orb.libre && !quieto) orb.th = orb.lim ? orb.base + Math.sin(performance.now() / 2600) * 0.4 : orb.th + 0.0035;
   const s = Math.sin(orb.ph), c = G.camara;
-  c.position.set(orb.tx + orb.r * s * Math.sin(orb.th), orb.ty + orb.r * Math.cos(orb.ph), orb.r * s * Math.cos(orb.th));
-  c.lookAt(orb.tx, orb.ty, 0);
+  c.position.set(orb.tx + orb.r * s * Math.sin(orb.th), orb.ty + orb.r * Math.cos(orb.ph), orb.tz + orb.r * s * Math.cos(orb.th));
+  c.lookAt(orb.tx, orb.ty, orb.tz);
+  if (G.persona) G.persona.rotation.y = orb.th;
   G.render.render(G.escena, c);
   G.cuadro = requestAnimationFrame(cuadro);
 }
 function limpiar(grupo) {
   grupo.traverse(o => {
     if (o.geometry) o.geometry.dispose();
-    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map && !m.map.compartida) m.map.dispose(); m.dispose(); });
   });
   while (grupo.children.length) grupo.remove(grupo.children[0]);
+  G.persona = null;
 }
-function textura(lienzo) {
-  const t = new THREE.CanvasTexture(lienzo); t.encoding = THREE.sRGBEncoding; t.anisotropy = G.aniso; return t;
+function soltarCache() { if (G && G.cache) { G.cache.t.dispose(); if (G.cache.b) G.cache.b.dispose(); G.cache = null; } }
+/* Textura de color y de relieve del producto abierto; se reutiliza al cambiar de vista, espesor o tipo. */
+function superficie(i) {
+  if (G.cache && G.cache.i === i) return G.cache;
+  soltarCache();
+  const m = mosaico(i), p = P[i], ancho = p.tex.t === "marmol" ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
+  const t = new THREE.CanvasTexture(m.cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = G.aniso; t.wrapS = ancho; t.wrapT = THREE.MirroredRepeatWrapping; t.compartida = true;
+  let b = null;
+  if (!p.tex.brillo) {
+    const bc = lienzo(1024); bc.getContext("2d").drawImage(m.cv, 0, 0, 1024, 1024);
+    b = new THREE.CanvasTexture(bc); b.wrapS = ancho; b.wrapT = THREE.MirroredRepeatWrapping; b.anisotropy = G.aniso; b.compartida = true;
+  }
+  return (G.cache = { i, t, b, tw: m.tw, th: m.th });
 }
-function lienzoDe(p, i, w, h, z) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; pintar(cv, p.tex, i + 1, z); return cv; }
-function matCara(p, tex) {
+function matCara(p, s) {
   return p.tex.brillo
-    ? new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 })
-    : new THREE.MeshStandardMaterial({ map: tex, roughness: p.cat === "cru" ? 0.9 : 0.68, metalness: 0, envMapIntensity: 0.45 });
+    ? new THREE.MeshPhysicalMaterial({ map: s.t, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.15 })
+    : new THREE.MeshStandardMaterial({ map: s.t, bumpMap: s.b, bumpScale: p.tex.t === "madera" ? 0.0016 : 0.0007, roughness: p.cat === "cru" ? 0.88 : 0.58, metalness: 0, envMapIntensity: 0.55 });
 }
 /* Borde del tablero: capas en el triplex; aglomerado en lo demás, verdoso si es RH. */
 function matBorde(p, vertical) {
-  const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
+  const cv = lienzo(64);
   if (p.n.startsWith("Triplex")) {
     const c = cv.getContext("2d"), capas = 7;
     for (let k = 0; k < capas; k++) { c.fillStyle = k % 2 ? "#a3845a" : "#dccaa6"; vertical ? c.fillRect(k * 64 / capas, 0, 64 / capas + 1, 64) : c.fillRect(0, k * 64 / capas, 64, 64 / capas + 1); }
@@ -661,55 +725,74 @@ function matBorde(p, vertical) {
     const color = p.tex.t === "mdf" ? "#b98f62" : sel.tipo === "RH" ? "#8fa585" : "#b79b74";
     pintar(cv, { t: "nucleo", c: color }, 5, 1);
   }
-  return new THREE.MeshStandardMaterial({ map: textura(cv), roughness: 0.95, envMapIntensity: 0.3 });
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, envMapIntensity: 0.3 });
 }
-function caja(w, h, d, mats) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); m.castShadow = true; m.receiveShadow = true; return m; }
+/* Caja cuyas caras indicadas llevan el acabado a escala real (metros del mosaico), no estirado. */
+function caja(w, h, d, mats, s, caras, desde) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (s) {
+    const uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    (caras || [0, 1, 2, 3, 4, 5]).forEach(f => { for (let k = f * 4; k < f * 4 + 4; k++) uv.setXY(k, (uv.getX(k) * dims[f][0] + (desde || 0)) / s.tw, uv.getY(k) * dims[f][1] / s.th); });
+  }
+  const m = new THREE.Mesh(geo, mats); m.castShadow = true; m.receiveShadow = true; return m;
+}
+function escenario(o) {
+  const s = G.sol, c = s.shadow.camera;
+  s.target.position.set(o.cx || 0, 0, o.cz || 0); s.position.set((o.cx || 0) + o.luz * 0.55, o.luz * 1.15, (o.cz || 0) + o.luz * 0.8);
+  c.left = c.bottom = -o.luz; c.right = c.top = o.luz; c.near = 0.01; c.far = o.luz * 4; c.updateProjectionMatrix();
+  s.shadow.bias = -0.0003; s.shadow.normalBias = o.luz * 0.004;
+  G.muro.visible = o.pared !== undefined; if (G.muro.visible) G.muro.position.z = o.pared;
+  G.contacto.scale.set(o.mancha[0], o.mancha[1], 1); G.contacto.position.set(o.cx || 0, 0.002, o.cz || 0);
+  G.escena.fog.near = o.niebla[0]; G.escena.fog.far = o.niebla[1];
+}
 function armar() {
   if (!G || enFicha < 0) return;
-  const p = P[enFicha], i = enFicha, g = G.grupo, t = sel.esp / 1000, real = mosaico(i);
+  const p = P[enFicha], g = G.grupo, t = sel.esp / 1000;
   limpiar(g);
+  const s = superficie(enFicha), cara = matCara(p, s);
   if (sel.vista === "muestra") {
-    const cara = matCara(p, real ? texReal(real, 0.30, 0.42) : textura(lienzoDe(p, i, 768, 1075, 3.4))), bh = matBorde(p, false);
-    const m = caja(0.30, t, 0.42, [bh, bh.clone(), cara, cara.clone(), bh.clone(), bh.clone()]);
-    m.position.y = t / 2 + 0.0005; g.add(m);
-    Object.assign(orb, { r: 0.95, min: 0.3, max: 2.2, ty: 0.02, tx: 0, th: 0.75, ph: 0.98 });
+    const b = matBorde(p, false);
+    const m = caja(0.30, t, 0.42, [b, b, cara, cara, b, b], s, [2, 3], 0.1);
+    m.position.y = t / 2 + 0.0005; m.rotation.y = 0.18; g.add(m);
+    escenario({ luz: 0.5, mancha: [0.52, 0.66], niebla: [1.6, 5] });
+    Object.assign(orb, { r: 1.0, min: 0.3, max: 2.2, tx: 0, ty: 0.02, tz: 0, th: 0.6, ph: 0.95, lim: 0 });
   } else if (sel.vista === "tablero") {
-    const W = p.m[0], L = p.m[1];
-    const cara = matCara(p, real ? texReal(real, W, L) : textura(lienzoDe(p, i, 800, Math.round(800 * L / W), 1))), bv = matBorde(p, true), bh = matBorde(p, false);
-    const m = caja(W, L, t, [bv, bv.clone(), bh, bh.clone(), cara, cara.clone()]);
-    const eje = new THREE.Group(); m.position.y = L / 2; eje.add(m); eje.rotation.x = -0.09; g.add(eje);
+    const W = p.m[0], L = p.m[1], inclin = 0.085, pie = Math.sin(inclin) * L;
+    const bv = matBorde(p, true), bh = matBorde(p, false);
+    const m = caja(W, L, t, [bv, bv, bh, bh, cara, cara], s, [4, 5]);
+    const eje = new THREE.Group(); m.position.set(0, L / 2, t / 2); eje.add(m); eje.rotation.x = -inclin; eje.position.z = pie; g.add(eje);
     const fig = document.createElement("canvas"); fig.width = 120; fig.height = 400;
-    const c = fig.getContext("2d"); c.fillStyle = "rgba(52,64,58,.72)";
+    const c = fig.getContext("2d"); c.fillStyle = "rgba(58,66,62,.82)";
     c.beginPath(); c.arc(60, 34, 27, 0, 6.2832); c.fill();
     c.beginPath(); c.moveTo(22, 96); c.quadraticCurveTo(22, 68, 60, 68); c.quadraticCurveTo(98, 68, 98, 96); c.lineTo(92, 230); c.lineTo(84, 400); c.lineTo(64, 400); c.lineTo(60, 250); c.lineTo(56, 400); c.lineTo(36, 400); c.lineTo(28, 230); c.closePath(); c.fill();
-    const persona = new THREE.Mesh(new THREE.PlaneGeometry(0.51, 1.70), new THREE.MeshBasicMaterial({ map: textura(fig), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    persona.position.set(W / 2 + 0.5, 0.85, 0.15); g.add(persona);
-    Object.assign(orb, { r: 5.6, min: 2.2, max: 9, ty: L / 2 - 0.05, tx: 0.25, th: 0.5, ph: 1.36 });
+    const tf = new THREE.CanvasTexture(fig); tf.encoding = THREE.sRGBEncoding;
+    const persona = new THREE.Mesh(new THREE.PlaneGeometry(0.51, 1.70), new THREE.MeshBasicMaterial({ map: tf, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    persona.position.set(W / 2 + 0.55, 0.85, pie + 0.35); g.add(persona); G.persona = persona;
+    escenario({ luz: 3.2, pared: 0, mancha: [W * 1.25, 0.7], cz: pie, niebla: [9, 24] });
+    Object.assign(orb, { r: 6.4, min: 2.4, max: 9, tx: 0.25, ty: L / 2 - 0.1, tz: 0.1, th: 0.45, ph: 1.4, lim: 1.15 });
   } else {
     const W = 0.9, H = 0.72, D = 0.5, e = 0.018, zoc = 0.1;
-    const base = real ? null : textura(lienzoDe(p, i, 1024, 820, 2.3));
-    const matDe = (ancho, alto, desde, mitad) => {
-      if (real) return matCara(p, texReal(real, ancho, alto, desde));
-      const tx = base.clone(); tx.needsUpdate = true;
-      if (mitad) { tx.repeat.set(0.5, 1); tx.offset.set(mitad < 0 ? 0 : 0.5, 0); }
-      return matCara(p, tx);
-    };
-    const pieza = (w, h, d, x, y, z, m) => { const b = caja(w, h, d, m); b.position.set(x, y + zoc, z); g.add(b); return b; };
-    pieza(e, H, D, -(W - e) / 2, H / 2, 0, matDe(D, H)); pieza(e, H, D, (W - e) / 2, H / 2, 0, matDe(D, H));
-    pieza(W - 2 * e, e, D, 0, e / 2, 0, matDe(W, D)); pieza(W - 2 * e, e, D, 0, H - e / 2, 0, matDe(W, D));
-    pieza(W - 2 * e, H, 0.006, 0, H / 2, -D / 2 + 0.003, matDe(W, H));
-    const metal = new THREE.MeshStandardMaterial({ color: 0x2a2c2b, roughness: 0.35, metalness: 0.7 });
+    const pieza = (w, h, d, x, y, z, m, caras, desde) => { const b = caja(w, h, d, m, caras ? s : null, caras, desde); b.position.set(x, y + zoc, z); g.add(b); return b; };
+    const todas = [0, 1, 2, 3, 4, 5];
+    pieza(e, H, D, -(W - e) / 2, H / 2, 0, cara, todas); pieza(e, H, D, (W - e) / 2, H / 2, 0, cara, todas, 0.31);
+    pieza(W - 2 * e, e, D, 0, e / 2, 0, cara, todas); pieza(W - 2 * e, e, D, 0, H - e / 2, 0, cara, todas);
+    pieza(W - 2 * e, H, 0.006, 0, H / 2, -D / 2 + 0.003, cara, todas);
+    const metal = new THREE.MeshStandardMaterial({ color: 0x1c1d1d, roughness: 0.42, metalness: 0.85, envMapIntensity: 0.9 });
+    const anchoP = W / 2 - 0.0015;
     [-1, 1].forEach(lado => {
-      const anchoP = W / 2 - 0.003;
-      pieza(anchoP, H - 0.004, e, lado * (anchoP / 2 + 0.0015), H / 2, D / 2 + e / 2 + 0.001, matDe(W / 2, H, lado < 0 ? 0 : W / 2, lado));
-      pieza(0.012, 0.16, 0.014, lado * 0.04, H - 0.14, D / 2 + e + 0.012, metal.clone());
+      pieza(anchoP - 0.0015, H - 0.004, e, lado * (anchoP / 2 + 0.0015), H / 2, D / 2 + e / 2 + 0.001, cara, todas, lado < 0 ? 0 : W / 2);
+      pieza(0.01, 0.22, 0.01, lado * 0.045, H - 0.17, D / 2 + e + 0.028, metal);
+      [0.08, -0.08].forEach(dy => pieza(0.008, 0.008, 0.026, lado * 0.045, H - 0.17 + dy, D / 2 + e + 0.013, metal));
     });
-    const zocalo = caja(W - 0.04, zoc, D - 0.06, new THREE.MeshStandardMaterial({ color: 0x141615, roughness: 0.85, envMapIntensity: 0.15 })); zocalo.position.set(0, zoc / 2, -0.01); g.add(zocalo);
-    const meson = caja(W + 0.02, 0.03, D + 0.04, new THREE.MeshStandardMaterial({ color: 0xd9dad6, roughness: 0.4, envMapIntensity: 0.6 })); meson.position.set(0, zoc + H + 0.015, 0.01); g.add(meson);
-    metal.dispose(); if (base) base.dispose();
-    Object.assign(orb, { r: 2.5, min: 1.1, max: 5, ty: 0.42, tx: 0, th: 0.62, ph: 1.22 });
+    const zocalo = caja(W - 0.004, zoc, D - 0.07, new THREE.MeshStandardMaterial({ color: 0x141615, roughness: 0.85, envMapIntensity: 0.15 })); zocalo.position.set(0, zoc / 2, -0.015); g.add(zocalo);
+    const cq = lienzo(256); pintar(cq, { t: "nucleo", c: "#eeece7" }, 11, 1);
+    const tq = new THREE.CanvasTexture(cq); tq.encoding = THREE.sRGBEncoding;
+    const meson = caja(W + 0.02, 0.03, D + 0.03, new THREE.MeshStandardMaterial({ map: tq, roughness: 0.32, envMapIntensity: 0.7 })); meson.position.set(0, zoc + H + 0.015, 0.012); g.add(meson);
+    escenario({ luz: 1.3, pared: -D / 2 - 0.004, mancha: [W * 1.5, D * 1.8], niebla: [4.5, 13] });
+    Object.assign(orb, { r: 2.9, min: 1.2, max: 5, tx: 0, ty: 0.44, tz: 0, th: 0.55, ph: 1.25, lim: 1.25 });
   }
-  orb.libre = true;
+  orb.base = orb.th; orb.libre = true;
 }
 
 /* ───────── Ficha ───────── */
@@ -789,7 +872,7 @@ $("mostrarTodos").addEventListener("click", () => { ocultos.clear(); $("enlaceMa
 $("copiarEnlace").addEventListener("click", copiarEnlace);
 $("fichaCerrar").addEventListener("click", () => $("ficha").close());
 $("ficha").addEventListener("click", e => { if (e.target === $("ficha")) $("ficha").close(); });
-$("ficha").addEventListener("close", () => { enFicha = -1; if (G) { cancelAnimationFrame(G.cuadro); G.cuadro = 0; limpiar(G.grupo); } });
+$("ficha").addEventListener("close", () => { enFicha = -1; if (G) { cancelAnimationFrame(G.cuadro); G.cuadro = 0; limpiar(G.grupo); soltarCache(); } });
 $("fichaOcultar").addEventListener("click", () => alternar(enFicha));
 $("anterior").addEventListener("click", () => mover(-1));
 $("siguiente").addEventListener("click", () => mover(1));
