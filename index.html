@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de tableros en 3D</title>
+<meta name="claude:search" content="Catálogo de tableros para muebles: melaminas, alto brillo, MDF y triplex, con medidas y espesores. Cada tablero se abre en una vista 3D que se gira con el dedo, como muestra, tablero completo o mueble de ejemplo. El dueño puede ocultar o mostrar productos y copiar un enlace para sus clientes. Muestrario, carta de colores, catálogo de maderas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Idea: un muestrario de taller. Rejilla de muestras sobre gris verdoso; el verde del acento es el del tablero RH. */
+:root {
+  --fondo: #eef0ec;
+  --superficie: #fbfcfa;
+  --tinta: #1d2420;
+  --tinta-suave: #5a655e;
+  --linea: #d5dad3;
+  --acento: #1f6b4a;
+  --acento-tinta: #ffffff;
+  --oferta: #b4372a;
+  --escena-a: #f6f8f4;
+  --escena-b: #d6dcd3;
+  --titulo: "Bricolage Grotesque", "Arial Narrow", Arial, sans-serif;
+  --texto: "Figtree", "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #151a17; --superficie: #1e2521; --tinta: #e9eee9; --tinta-suave: #9fb0a5;
+    --linea: #323c36; --acento: #5fc394; --acento-tinta: #0d1a13; --oferta: #ff8a78;
+    --escena-a: #2c3630; --escena-b: #171c19; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #151a17; --superficie: #1e2521; --tinta: #e9eee9; --tinta-suave: #9fb0a5;
+  --linea: #323c36; --acento: #5fc394; --acento-tinta: #0d1a13; --oferta: #ff8a78;
+  --escena-a: #2c3630; --escena-b: #171c19; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 16px/1.45 var(--texto); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.pagina { max-width: 1180px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 22px; }
+
+.cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+.cabecera h1 { margin: 0; font: 800 clamp(2rem, 5vw, 3.1rem)/1 var(--titulo); letter-spacing: -0.02em; text-wrap: balance; }
+.cabecera p { margin: 8px 0 0; color: var(--tinta-suave); max-width: 56ch; }
+.buscar { display: flex; flex-direction: column; gap: 4px; min-width: min(100%, 250px); }
+.buscar label { font-size: .8rem; color: var(--tinta-suave); }
+.buscar input { padding: 10px 12px; border: 1px solid var(--linea); border-radius: 8px; background: var(--superficie); }
+
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.filtros button { padding: 7px 13px; border: 1px solid var(--linea); border-radius: 999px; background: var(--superficie); font-weight: 500; }
+.filtros button[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
+.filtros .n { opacity: .6; font-variant-numeric: tabular-nums; margin-left: 4px; }
+
+.barra-dueno { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; border-radius: 12px; background: var(--tinta); color: var(--fondo); }
+.barra-dueno[hidden] { display: none; }
+.barra-dueno .texto { flex: 1 1 260px; min-width: 0; }
+.barra-dueno strong { display: block; font: 600 1.05rem/1.2 var(--titulo); }
+.barra-dueno span { font-size: .9rem; opacity: .85; }
+.barra-dueno .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.barra-dueno button { padding: 8px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--fondo) 40%, transparent); background: transparent; color: var(--fondo); font-weight: 500; }
+.barra-dueno button.principal { background: var(--acento); color: var(--acento-tinta); border-color: var(--acento); font-weight: 700; }
+.enlace-manual { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.enlace-manual[hidden] { display: none; }
+.enlace-manual input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: var(--fondo); color: var(--tinta); }
+
+.rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.tarjeta { display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+.tarjeta.oculto { opacity: .55; }
+.tarjeta .abrir { display: flex; flex-direction: column; text-align: left; padding: 0; border: 0; background: none; flex: 1; }
+.muestra { position: relative; aspect-ratio: 16 / 10; width: 100%; background: var(--linea); }
+.muestra canvas, .muestra img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.muestra.brillo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 46%, transparent 58%); }
+.sellos { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; z-index: 1; }
+.sello { padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--superficie); color: var(--tinta); }
+.sello.oferta { background: var(--oferta); color: #fff; }
+.ver3d { position: absolute; right: 8px; bottom: 8px; z-index: 1; padding: 3px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: rgba(20,26,22,.78); color: #fff; }
+.datos { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 3px; }
+.datos h2 { margin: 0; font: 600 1.15rem/1.2 var(--titulo); }
+.datos .grupo { font-size: .82rem; color: var(--tinta-suave); }
+.datos .medidas { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.interruptor { margin: 0 14px 14px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo); font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.interruptor { text-align: left; }
+.interruptor::after { content: ""; width: 36px; height: 20px; border-radius: 999px; flex: none; background: radial-gradient(circle at 10px 50%, #fff 7px, transparent 8px) var(--tinta-suave); }
+.interruptor[aria-pressed="true"]::after { background: radial-gradient(circle at 26px 50%, #fff 7px, transparent 8px) var(--acento); }
+.vacio { padding: 28px; text-align: center; color: var(--tinta-suave); border: 1px dashed var(--linea); border-radius: 12px; }
+.vacio[hidden] { display: none; }
+
+.pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--linea); color: var(--tinta-suave); font-size: .9rem; }
+.pie p { margin: 0; max-width: 62ch; }
+.pie button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--linea); background: var(--superficie); }
+
+dialog.ficha { width: min(1080px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--linea); border-radius: 16px; background: var(--superficie); color: var(--tinta); overflow: auto; }
+dialog.ficha::backdrop { background: rgba(12, 16, 14, .62); }
+.ficha-cuerpo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.escena { position: relative; min-height: min(68vh, 560px); background: radial-gradient(120% 90% at 50% 20%, var(--escena-a), var(--escena-b)); }
+.escena canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.escena canvas:active { cursor: grabbing; }
+.escena canvas[hidden] { display: none; }
+.pista { position: absolute; left: 12px; right: 12px; bottom: 10px; margin: 0; font-size: .85rem; color: var(--tinta-suave); pointer-events: none; text-align: center; }
+.panel { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panel h2 { margin: 0; font: 800 clamp(1.6rem, 3.4vw, 2.2rem)/1.05 var(--titulo); letter-spacing: -0.01em; text-wrap: balance; }
+.panel .grupo { margin: 4px 0 0; color: var(--tinta-suave); }
+.cerrar { flex: none; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo); font-size: 1.2rem; line-height: 1; }
+.opcion { display: flex; flex-direction: column; gap: 6px; }
+.opcion .rotulo { font-size: .82rem; font-weight: 700; color: var(--tinta-suave); text-transform: uppercase; letter-spacing: .04em; }
+.opcion .ayuda { margin: 0; font-size: .85rem; color: var(--tinta-suave); }
+.botones { display: flex; flex-wrap: wrap; gap: 6px; }
+.botones button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo); font-weight: 500; font-variant-numeric: tabular-nums; }
+.botones button[aria-pressed="true"] { background: var(--acento); color: var(--acento-tinta); border-color: var(--acento); font-weight: 700; }
+.hechos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: .95rem; }
+.hechos dt { color: var(--tinta-suave); }
+.hechos dd { margin: 0; font-variant-numeric: tabular-nums; }
+.aviso { margin: 0; font-size: .85rem; color: var(--tinta-suave); }
+.navegar { display: flex; gap: 8px; margin-top: auto; }
+.navegar button { flex: 1; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo); }
+#fichaOcultar { margin: 0; }
+#fichaOcultar[hidden] { display: none; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: var(--tinta); color: var(--fondo); font-weight: 500; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+.toast[hidden] { display: none; }
+@media (max-width: 760px) {
+  .pagina { padding: 20px 16px 32px; }
+  .rejilla { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .ficha-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .escena { height: 46vh; min-height: 260px; }
+  .panel { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="cabecera">
+    <div>
+      <h1>Catálogo de tableros</h1>
+      <p>Melaminas, alto brillo, MDF y triplex. Toca un tablero para girarlo en 3D y ver sus espesores.</p>
+    </div>
+    <div class="buscar">
+      <label for="buscar">Buscar por nombre</label>
+      <input id="buscar" type="search" placeholder="Ej.: Sonoma, gris, roble" autocomplete="off">
+    </div>
+  </header>
+
+  <section class="barra-dueno" id="barraDueno" hidden aria-label="Elegir qué ven los clientes">
+    <div class="texto">
+      <strong id="cuentaDueno">Todos los tableros están visibles</strong>
+      <span>Apaga los que no manejas. Tus clientes solo verán los encendidos si les envías el enlace de este botón.</span>
+    </div>
+    <div class="acciones">
+      <button type="button" class="principal" id="copiarEnlace">Copiar enlace para clientes</button>
+      <button type="button" id="mostrarTodos">Encender todos</button>
+      <button type="button" id="salirDueno">Terminar</button>
+    </div>
+    <div class="enlace-manual" id="enlaceManual" hidden>
+      <label for="enlaceTexto" id="enlaceRotulo">Copia este enlace y envíalo a tus clientes</label>
+      <input id="enlaceTexto" type="text" readonly>
+    </div>
+  </section>
+
+  <nav class="filtros" id="filtros" aria-label="Filtrar por tipo de tablero"></nav>
+  <ul class="rejilla" id="rejilla"></ul>
+  <p class="vacio" id="vacio" hidden>No hay tableros con ese filtro. Prueba con otro nombre o toca Todos.</p>
+
+  <footer class="pie">
+    <p>Las imágenes muestran el acabado real de cada tablero. El tono cambia un poco según la pantalla: pide una muestra física antes de decidir.</p>
+    <button type="button" id="entrarDueno">Soy el dueño: elegir qué se muestra</button>
+  </footer>
+</div>
+
+<dialog class="ficha" id="ficha" aria-labelledby="fichaNombre">
+  <div class="ficha-cuerpo">
+    <div class="escena" id="escena">
+      <canvas id="lienzo3d" tabindex="0" aria-label="Vista 3D del tablero. Arrastra para girar; usa las flechas del teclado para girar y más o menos para acercar."></canvas>
+      <canvas id="lienzoPlano" hidden aria-label="Vista plana del acabado"></canvas>
+      <p class="pista" id="pista">Arrastra para girar. Pellizca o usa la rueda para acercar.</p>
+    </div>
+    <div class="panel">
+      <header>
+        <div>
+          <h2 id="fichaNombre"></h2>
+          <p class="grupo" id="fichaGrupo"></p>
+        </div>
+        <button type="button" class="cerrar" id="fichaCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="opcion">
+        <span class="rotulo" id="rotuloVista">Cómo verlo</span>
+        <div class="botones" id="opVista" role="group" aria-labelledby="rotuloVista"></div>
+        <p class="ayuda" id="ayudaVista"></p>
+      </div>
+      <div class="opcion">
+        <span class="rotulo" id="rotuloEsp">Espesor</span>
+        <div class="botones" id="opEsp" role="group" aria-labelledby="rotuloEsp"></div>
+      </div>
+      <div class="opcion" id="bloqueTipo">
+        <span class="rotulo" id="rotuloTipo">Tipo de tablero</span>
+        <div class="botones" id="opTipo" role="group" aria-labelledby="rotuloTipo"></div>
+        <p class="ayuda">RH resiste la humedad, para cocinas y baños. STD es el estándar. El color del borde en la vista 3D es ilustrativo.</p>
+      </div>
+      <dl class="hechos" id="hechos"></dl>
+      <button type="button" class="interruptor" id="fichaOcultar" hidden></button>
+      <p class="aviso">Imagen real del acabado sobre un modelo 3D. El tono cambia un poco según la pantalla; pide una muestra física.</p>
+      <div class="navegar">
+        <button type="button" id="anterior">← Anterior</button>
+        <button type="button" id="siguiente">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ───────── Datos ─────────
+   La posición de cada producto en esta lista es su número en el enlace del dueño.
+   No cambies el orden ni borres filas: los productos nuevos van al final. */
+const M = [2.14, 2.44];
+const RS = ["RH", "STD"];
+const P = [
+  { n: "Gris Suave", cat: "uni", m: M, e: [15], tipos: ["RH"], nuevo: 1, tex: { t: "liso", c: "#b9bbb8" } },
+  { n: "Verde Senda", cat: "uni", m: [2.10, 2.44], e: [15], tipos: ["RH"], nuevo: 1, tex: { t: "liso", c: "#7a8a70" } },
+  { n: "Amaya", cat: "mad", m: M, e: [15], tipos: ["RH"], nuevo: 1, tex: { t: "madera", c: "#cbad8b", d: "#a98863", k: .8, a: .6 } },
+  { n: "Texas", cat: "uni", m: M, e: [15], tipos: ["RH"], nuevo: 1, tex: { t: "liso", c: "#cbc3b5" } },
+  { n: "Azul Mediterráneo", cat: "uni", m: M, e: [15], tipos: RS, tex: { t: "liso", c: "#4c6370" } },
+  { n: "Alaska", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, oferta: 1, tex: { t: "madera", c: "#d9d0bb", d: "#b3a587", k: .7, a: .8 } },
+  { n: "Bavaria", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "madera", c: "#b28c5a", d: "#83602f", k: .85, a: .8 } },
+  { n: "Blanco Lineal", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#ece5e2", d: "#c9bcb7", k: .7, a: 0, recto: 1 } },
+  { n: "Blanco Nieve", cat: "uni", m: M, e: [6, 15], tipos: RS, tex: { t: "liso", c: "#f6f6f4" } },
+  { n: "Wengue", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#3a2f2c", d: "#1e1614", k: .9, a: .2, recto: 1 } },
+  { n: "Cenizo", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#8f9193", d: "#62666a", k: 1, a: 1.6 } },
+  { n: "Cerezo", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#7e3615", d: "#4f1c08", k: 1, a: .7 } },
+  { n: "Roble Buralo", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#d8a05e", d: "#b37a3a", k: .75, a: .7 } },
+  { n: "Croma", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#d9ba90", d: "#b08a5c", k: .8, a: 1.2, nudos: 1 } },
+  { n: "Damasco", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#ba906b", d: "#94694a", k: .75, a: .9 } },
+  { n: "Dolcetto", cat: "mad", m: M, e: [15], tipos: RS, tex: { t: "madera", c: "#7c5030", d: "#4c2a15", k: 1, a: .7 } },
+  { n: "Duke", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "madera", c: "#8e7053", d: "#684c33", k: .85, a: .9, nudos: 1 } },
+  { n: "Gris Grafito", cat: "uni", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "liso", c: "#5c5d5f" } },
+  { n: "Garden", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, oferta: 1, tex: { t: "madera", c: "#aa805a", d: "#7f5a38", k: .85, a: 1 } },
+  { n: "Habana", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#8b6344", d: "#5f3e26", k: .95, a: 1.1 } },
+  { n: "Mallorca", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "madera", c: "#ddcbb1", d: "#bba584", k: .7, a: 1 } },
+  { n: "Monaco", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "madera", c: "#5f4737", d: "#3a271c", k: .95, a: .6 } },
+  { n: "Negro", cat: "uni", m: M, e: [6, 15], tipos: RS, tex: { t: "liso", c: "#101010" } },
+  { n: "Olmo Gris", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "madera", c: "#9d8c79", d: "#76654f", k: .85, a: .3, recto: 1 } },
+  { n: "Pietra Caspio", cat: "pie", m: M, e: [15], tipos: RS, tex: { t: "marmol", c: "#dccbbb", v: "#f6eee6", n: 9 } },
+  { n: "Pizarra", cat: "pie", m: M, e: [15], tipos: RS, tex: { t: "marmol", c: "#131313", v: "#c4c4bd", n: 9 } },
+  { n: "Cortex", cat: "pie", m: M, e: [6, 15], tipos: RS, tex: { t: "marmol", c: "#f1efe9", v: "#7f877f", n: 13 } },
+  { n: "Siberia", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#a99d89", d: "#857862", k: .7, a: .4 } },
+  { n: "Sonoma", cat: "mad", m: M, e: [6, 15], tipos: RS, tex: { t: "madera", c: "#d2b28a", d: "#a8834f", k: .9, a: 1.4 } },
+  { n: "Taupe", cat: "uni", m: M, e: [6, 15], tipos: RS, tex: { t: "liso", c: "#b0a093" } },
+  { n: "Telurian", cat: "mad", m: M, e: [6, 15, 35], tipos: RS, tex: { t: "madera", c: "#d0d1d1", d: "#a4a6a7", k: .75, a: 1 } },
+  { n: "Terracota", cat: "uni", m: M, e: [15], tipos: RS, tex: { t: "liso", c: "#94655f" } },
+  { n: "Textil Nórdico", cat: "pie", m: M, e: [6, 15], tipos: RS, tex: { t: "textil", c: "#ecebe6" } },
+  { n: "Vicenza", cat: "mad", m: M, e: [6, 15], tipos: RS, oferta: 1, tex: { t: "madera", c: "#8b7b65", d: "#635540", k: .9, a: 1.1 } },
+  { n: "Blanco alto brillo", cat: "bri", m: [1.22, 2.80], e: [18], tipos: RS, tex: { t: "liso", c: "#f6f6f4", brillo: 1 } },
+  { n: "Espresso alto brillo", cat: "bri", m: [1.22, 2.80], e: [18], tipos: RS, tex: { t: "liso", c: "#b09a7c", brillo: 1 } },
+  { n: "Diamond Gray alto brillo", cat: "bri", m: [1.22, 2.80], e: [18], tipos: RS, tex: { t: "liso", c: "#3f4043", brillo: 1, chispa: 1 } },
+  { n: "MDF", cat: "cru", m: [1.82, 2.44], e: [2.7, 5.5, 9, 12, 15, 18], tipos: ["STD"], tex: { t: "mdf", c: "#c49a6c" } },
+  { n: "Triplex mueblería", cat: "cru", m: [1.22, 2.44], e: [3.2, 4, 6, 9, 12, 15, 18], tipos: [], tex: { t: "madera", c: "#ddd0b8", d: "#bda985", k: .7, a: 1.3 } }
+];
+const CATS = [
+  ["uni", "Unicolores", "Melamina unicolor"],
+  ["mad", "Maderas", "Melamina madera"],
+  ["pie", "Piedra y textil", "Melamina piedra o textil"],
+  ["bri", "Alto brillo", "Tablero alto brillo"],
+  ["cru", "MDF y triplex", "Tablero sin recubrir"]
+];
+const NOMBRE_CAT = Object.fromEntries(CATS.map(c => [c[0], c[2]]));
+/* Productos apagados cuando el enlace no trae selección. Aquí se deja fija la elección del dueño. */
+const OCULTOS_POR_DEFECTO = "0";
+
+/* Foto real de cada acabado (carpeta fotos/), en el mismo orden que P.
+   GIRO: fotos con la veta acostada, que se giran para el 3D. SOLO_TARJETA: fotos que no sirven como superficie 3D. */
+const FOTOS = ["gris-suave", "verde-senda", "amaya", "texas", "azul-mediterraneo", "alaska", "bavaria", "blanco-lineal", "blanco-nieve", "wengue",
+  "cenizo", "cerezo", "roble-buralo", "croma", "damasco", "dolcetto", "duke", "gris-grafito", "garden", "habana", "mallorca", "monaco", "negro",
+  "olmo-gris", "pietra-caspio", "pizarra", "cortex", "siberia", "sonoma", "taupe", "telurian", "terracota", "textil-nordico", "vicenza",
+  "blanco-alto-brillo", "espresso-alto-brillo", "diamond-gray-alto-brillo", "mdf", "triplex-muebleria"];
+const GIRO = new Set([5, 6, 16, 38]);
+const SOLO_TARJETA = new Set([34, 35, 36, 37]);
+const fotos = new Map();
+
+const $ = id => document.getElementById(id);
+const coma = n => String(n).replace(".", ",");
+const medida = p => coma(p.m[0].toFixed(2)) + " × " + coma(p.m[1].toFixed(2)) + " m";
+const espesores = p => p.e.map(coma).join(" · ") + " mm";
+
+/* ───────── Texturas dibujadas por código ───────── */
+function azar(semilla) {
+  let a = semilla >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function rgba(hex, alfa) {
+  const v = parseInt(hex.slice(1), 16);
+  return "rgba(" + (v >> 16) + "," + (v >> 8 & 255) + "," + (v & 255) + "," + alfa.toFixed(3) + ")";
+}
+function pintar(lienzo, tex, semilla, z) {
+  const c = lienzo.getContext("2d"), w = lienzo.width, h = lienzo.height, r = azar(semilla * 7919 + 13);
+  c.fillStyle = tex.c; c.fillRect(0, 0, w, h);
+  if (tex.t === "madera") {
+    const k = tex.k;
+    for (let x = 0; x < w;) {
+      const ancho = (12 + r() * 70) * z;
+      c.fillStyle = rgba(r() < .55 ? tex.d : "#ffffff", (0.03 + r() * 0.10) * k);
+      c.fillRect(x, 0, ancho, h); x += ancho * (.6 + r());
+    }
+    const fibras = Math.round(w / z * 0.9);
+    for (let i = 0; i < fibras; i++) {
+      const x0 = r() * w, amp = tex.recto ? 0 : (1 + r() * 5) * z, f = (0.002 + r() * 0.006) / z, fase = r() * 6.28;
+      c.strokeStyle = rgba(r() < .75 ? tex.d : "#ffffff", (0.05 + r() * 0.22) * k);
+      c.lineWidth = (0.4 + r() * 1.4) * z; c.beginPath();
+      for (let y = 0; y <= h + 12; y += 12) { const x = x0 + Math.sin(y * f + fase) * amp; y ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+    const arcos = Math.round(tex.a * w * h / (260000 * z * z));
+    for (let i = 0; i < arcos; i++) {
+      const cx = r() * w, cy = r() * h, anillos = 6 + r() * 8, rx = 3 + r() * 2, ry = 28 + r() * 14;
+      for (let j = 1; j <= anillos; j++) {
+        c.beginPath(); c.ellipse(cx, cy, j * rx * z, j * ry * z, 0, 0, 6.2832);
+        c.strokeStyle = rgba(tex.d, (0.06 + r() * 0.10) * k); c.lineWidth = (0.6 + r()) * z; c.stroke();
+      }
+    }
+    if (tex.nudos) for (let i = 0, n = Math.max(1, Math.round(arcos / 3)); i < n; i++) {
+      const cx = r() * w, cy = r() * h, g = c.createRadialGradient(cx, cy, 0, cx, cy, 14 * z);
+      g.addColorStop(0, rgba(tex.d, .55)); g.addColorStop(1, rgba(tex.d, 0));
+      c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, 8 * z, 16 * z, 0, 0, 6.2832); c.fill();
+    }
+  } else if (tex.t === "marmol") {
+    for (let i = 0; i < 16; i++) {
+      const cx = r() * w, cy = r() * h, rad = (80 + r() * 220) * z, g = c.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      g.addColorStop(0, rgba(tex.v, .10)); g.addColorStop(1, rgba(tex.v, 0));
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }
+    const vetas = Math.round(tex.n * w * h / (500000 * z * z)) + 3;
+    for (let i = 0; i < vetas; i++) {
+      let x = r() * w, y = r() < .5 ? 0 : r() * h * .5, ang = 0.9 + r() * 0.9, grosor = (0.4 + r() * 2.2) * z;
+      const alfa = 0.25 + r() * 0.5, pasos = 40 + r() * 80;
+      for (let s = 0; s < pasos && y < h + 20 && x > -20 && x < w + 20; s++) {
+        const nx = x + Math.cos(ang) * 9 * z * (r() < .5 ? 1 : -.4), ny = y + Math.sin(ang) * 9 * z;
+        c.strokeStyle = rgba(tex.v, alfa * (0.5 + r() * .5)); c.lineWidth = Math.max(.3, grosor * (0.5 + r()));
+        c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke();
+        x = nx; y = ny; ang += (r() - .5) * 0.5; ang = Math.min(2.1, Math.max(.7, ang));
+      }
+    }
+  } else if (tex.t === "textil") {
+    for (let y = 0; y < h; y += 3 * z) { c.fillStyle = rgba("#6f6a5c", 0.03 + r() * 0.05); c.fillRect(0, y, w, z); }
+    for (let x = 0; x < w; x += 3 * z) { c.fillStyle = rgba("#6f6a5c", 0.03 + r() * 0.05); c.fillRect(x, 0, z, h); }
+  } else {
+    const fuerte = tex.t === "mdf" || tex.t === "nucleo";
+    const puntos = Math.round(w * h / (fuerte ? 22 : 500));
+    for (let i = 0; i < puntos; i++) {
+      c.fillStyle = rgba(r() < .5 ? "#000000" : "#ffffff", fuerte ? 0.05 + r() * 0.12 : 0.02);
+      c.fillRect(r() * w, r() * h, (1 + r() * 2) * z, (1 + r() * 2) * z);
+    }
+    if (tex.chispa) for (let i = 0; i < w * h / 180; i++) { c.fillStyle = rgba("#ffffff", 0.10 + r() * 0.3); c.fillRect(r() * w, r() * h, 1.2 * z, 1.2 * z); }
+  }
+}
+
+/* ───────── Estado ───────── */
+let ocultos = new Set();
+let dueno = false;
+let filtro = "todos";
+let texto = "";
+let enFicha = -1;
+const sel = { vista: "muestra", esp: 15, tipo: "RH" };
+
+function aConjunto(cod) {
+  let n = 0n;
+  for (const ch of cod) n = n * 36n + BigInt(parseInt(ch, 36));
+  const s = new Set();
+  P.forEach((_, i) => { if (n >> BigInt(i) & 1n) s.add(i); });
+  return s;
+}
+function aCodigo(conj) { let n = 0n; conj.forEach(i => { n |= 1n << BigInt(i); }); return n.toString(36); }
+function codigoDelEnlace() { const m = /^#v-([0-9a-z]{1,14})$/.exec(location.hash); return m ? m[1] : null; }
+function guardado() { try { const v = localStorage.getItem("catalogo-ocultos"); return v && /^[0-9a-z]{1,14}$/.test(v) ? v : null; } catch (e) { return null; } }
+function cargarSeleccion() { ocultos = aConjunto(codigoDelEnlace() || guardado() || OCULTOS_POR_DEFECTO); }
+function guardarSeleccion() {
+  const cod = aCodigo(ocultos);
+  try { localStorage.setItem("catalogo-ocultos", cod); } catch (e) { /* sin almacenamiento: el enlace lo lleva */ }
+  if (location.hash !== "#v-" + cod) location.hash = "v-" + cod;
+}
+
+/* ───────── Lista ───────── */
+const tarjetas = [];
+function crearTarjetas() {
+  const ul = $("rejilla");
+  P.forEach((p, i) => {
+    const li = document.createElement("li"); li.className = "tarjeta";
+    const abrir = document.createElement("button"); abrir.type = "button"; abrir.className = "abrir";
+    abrir.setAttribute("aria-label", "Ver " + p.n + " en 3D");
+    const mu = document.createElement("div"); mu.className = "muestra" + (p.tex.brillo ? " brillo" : "");
+    const cv = document.createElement("canvas"); cv.width = 400; cv.height = 250; pintar(cv, p.tex, i + 1, 1.25); mu.appendChild(cv);
+    const sellos = document.createElement("div"); sellos.className = "sellos";
+    if (p.oferta) { const s = document.createElement("span"); s.className = "sello oferta"; s.textContent = "Oferta"; sellos.appendChild(s); }
+    if (p.nuevo) { const s = document.createElement("span"); s.className = "sello"; s.textContent = "Nuevo"; sellos.appendChild(s); }
+    mu.appendChild(sellos);
+    const v3 = document.createElement("span"); v3.className = "ver3d"; v3.textContent = "Ver en 3D"; mu.appendChild(v3);
+    const datos = document.createElement("div"); datos.className = "datos";
+    const h = document.createElement("h2"); h.textContent = p.n;
+    const g = document.createElement("span"); g.className = "grupo"; g.textContent = NOMBRE_CAT[p.cat] + (p.tipos.length ? " · " + p.tipos.join(" y ") : "");
+    const m = document.createElement("span"); m.className = "medidas"; m.textContent = medida(p) + " · " + espesores(p);
+    datos.append(h, g, m); abrir.append(mu, datos);
+    abrir.addEventListener("click", () => abrirFicha(i));
+    const inter = document.createElement("button"); inter.type = "button"; inter.className = "interruptor"; inter.hidden = true;
+    inter.addEventListener("click", () => alternar(i));
+    li.append(abrir, inter); ul.appendChild(li);
+    tarjetas.push({ li, inter, cv, mu });
+  });
+}
+function coincide(p, i) {
+  if (!dueno && ocultos.has(i)) return false;
+  if (filtro === "oferta" ? !p.oferta : filtro !== "todos" && p.cat !== filtro) return false;
+  return !texto || (p.n + " " + NOMBRE_CAT[p.cat]).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(texto);
+}
+function visiblesAhora() { return P.map((p, i) => i).filter(i => coincide(P[i], i)); }
+function pintarFiltros() {
+  const base = P.map((p, i) => i).filter(i => dueno || !ocultos.has(i));
+  const opciones = [["todos", "Todos", base.length]];
+  CATS.forEach(c => opciones.push([c[0], c[1], base.filter(i => P[i].cat === c[0]).length]));
+  opciones.push(["oferta", "En oferta", base.filter(i => P[i].oferta).length]);
+  if (!opciones.some(o => o[0] === filtro && o[2] > 0)) filtro = "todos";
+  const nav = $("filtros"); nav.textContent = "";
+  opciones.filter(o => o[2] > 0 || o[0] === "todos").forEach(o => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(filtro === o[0]));
+    b.append(o[1]); const n = document.createElement("span"); n.className = "n"; n.textContent = o[2]; b.appendChild(n);
+    b.addEventListener("click", () => { filtro = o[0]; refrescar(); });
+    nav.appendChild(b);
+  });
+}
+function refrescar() {
+  pintarFiltros();
+  let hay = 0;
+  P.forEach((p, i) => {
+    const t = tarjetas[i], ver = coincide(p, i), apagado = ocultos.has(i);
+    t.li.hidden = !ver; if (ver) hay++;
+    t.li.classList.toggle("oculto", apagado);
+    t.inter.hidden = !dueno;
+    t.inter.setAttribute("aria-pressed", String(!apagado));
+    t.inter.textContent = apagado ? "Oculto" : "Visible";
+  });
+  $("vacio").hidden = hay > 0;
+  $("barraDueno").hidden = !dueno;
+  $("entrarDueno").hidden = dueno;
+  const enc = P.length - ocultos.size;
+  $("cuentaDueno").textContent = ocultos.size ? enc + " de " + P.length + " tableros visibles" : "Los " + P.length + " tableros están visibles";
+  if (enFicha >= 0) pintarInterruptorFicha();
+}
+function alternar(i) {
+  ocultos.has(i) ? ocultos.delete(i) : ocultos.add(i);
+  $("enlaceManual").hidden = true;
+  guardarSeleccion(); refrescar();
+}
+let relojToast = 0;
+function avisar(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(relojToast); relojToast = setTimeout(() => { t.hidden = true; }, 3600); }
+function enlaceParaClientes() {
+  let arriba = false;
+  try { arriba = window.top === window; } catch (e) { arriba = false; }
+  return arriba ? location.href.split("#")[0] + "#v-" + aCodigo(ocultos) : null;
+}
+function copiarEnlace() {
+  guardarSeleccion();
+  const url = enlaceParaClientes(), caja = $("enlaceManual"), campo = $("enlaceTexto");
+  if (!url) {
+    $("enlaceRotulo").textContent = "Tu selección ya quedó en la dirección de esta página. Cópiala de la barra del navegador y envíala. Código de la selección:";
+    campo.value = "v-" + aCodigo(ocultos); caja.hidden = false; return;
+  }
+  const manual = () => { $("enlaceRotulo").textContent = "Copia este enlace y envíalo a tus clientes"; campo.value = url; caja.hidden = false; campo.focus(); campo.select(); };
+  try { navigator.clipboard.writeText(url).then(() => avisar("Enlace copiado. Pégalo en WhatsApp para tus clientes."), manual); } catch (e) { manual(); }
+}
+
+function cargarFotos() {
+  FOTOS.forEach((nombre, i) => {
+    const img = new Image(); img.alt = ""; img.decoding = "async";
+    img.onload = () => {
+      fotos.set(i, img); const t = tarjetas[i];
+      t.cv.replaceWith(img); t.mu.classList.remove("brillo");
+      if (enFicha === i && $("ficha").open) { if (G) armar(); else vistaPlana(); }
+    };
+    img.src = "fotos/" + nombre + ".jpg";
+  });
+}
+/* Mosaico cuadrado con la foto real, con la veta en vertical, y el tamaño en metros que representa. */
+function mosaico(i) {
+  const img = fotos.get(i); if (!img || SOLO_TARJETA.has(i)) return null;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const c = cv.getContext("2d");
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if (GIRO.has(i)) { c.translate(512, 512); c.rotate(Math.PI / 2); c.drawImage(img, -512, -512, 1024, 1024); [w, h] = [h, w]; }
+  else c.drawImage(img, 0, 0, 1024, 1024);
+  try { c.getImageData(0, 0, 1, 1); } catch (e) { return null; } // abierto como archivo suelto, el navegador no presta la foto al 3D
+  const k = (P[i].tex.t === "marmol" ? 1.2 : 0.8) / Math.min(w, h);
+  return { cv, tw: w * k, th: h * k };
+}
+function texReal(m, ancho, alto, desde) {
+  const t = textura(m.cv); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+  t.repeat.set(ancho / m.tw, alto / m.th); t.offset.set((desde || 0) / m.tw, 0); return t;
+}
+
+/* ───────── Vista 3D ───────── */
+const VISTAS = [
+  ["muestra", "Muestra", p => "Muestra de 30 × 42 cm. El borde deja ver el espesor elegido."],
+  ["tablero", "Tablero completo", p => "Tablero de " + medida(p) + " junto a una persona de 1,70 m."],
+  ["mueble", "En un mueble", p => "Mueble bajo de 90 cm de ejemplo, con este acabado."]
+];
+let G = null;
+const orb = { th: .7, ph: 1.0, r: 1, min: .3, max: 8, ty: 0, tx: 0, libre: true };
+const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function iniciar3D() {
+  if (G) return G;
+  if (!window.THREE) return null;
+  let render;
+  try { render = new THREE.WebGLRenderer({ canvas: $("lienzo3d"), antialias: true, alpha: true }); } catch (e) { return null; }
+  render.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  render.outputEncoding = THREE.sRGBEncoding;
+  render.toneMapping = THREE.ACESFilmicToneMapping; render.toneMappingExposure = 1.05;
+  render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFSoftShadowMap;
+  const escena = new THREE.Scene();
+  const camara = new THREE.PerspectiveCamera(34, 1, 0.02, 60);
+  escena.add(new THREE.HemisphereLight(0xffffff, 0x8a8f88, 0.45));
+  const sol = new THREE.DirectionalLight(0xffffff, 0.85); sol.position.set(2.6, 4.5, 3.2); sol.castShadow = true;
+  sol.shadow.mapSize.set(1024, 1024); sol.shadow.camera.left = -3; sol.shadow.camera.right = 3; sol.shadow.camera.top = 3.5; sol.shadow.camera.bottom = -1; sol.shadow.bias = -0.0006;
+  escena.add(sol);
+  // Entorno sencillo para los reflejos del alto brillo: una sala clara con dos ventanas.
+  const sala = new THREE.Scene(); sala.background = new THREE.Color(0xcfd4cf);
+  const luz = new THREE.MeshBasicMaterial({ color: 0xffffff }), sombra = new THREE.MeshBasicMaterial({ color: 0x565c58 });
+  [[0, 6, 0, 8, .2, 8, luz], [-7, 2, 1, .2, 5, 4, luz], [7, 1, -2, .2, 3, 3, luz], [0, -3, 0, 14, .2, 14, sombra], [0, 2, -8, 10, 6, .2, sombra]].forEach(a => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(a[3], a[4], a[5]), a[6]); m.position.set(a[0], a[1], a[2]); sala.add(m);
+  });
+  const pm = new THREE.PMREMGenerator(render); escena.environment = pm.fromScene(sala, 0.04).texture; pm.dispose();
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
+  const grupo = new THREE.Group(); escena.add(grupo);
+  G = { render, escena, camara, grupo, cuadro: 0, aniso: render.capabilities.getMaxAnisotropy() };
+  conectarControles($("lienzo3d"));
+  new ResizeObserver(ajustar).observe($("escena"));
+  return G;
+}
+function ajustar() {
+  if (!G) return;
+  const e = $("escena"), w = e.clientWidth, h = e.clientHeight; if (!w || !h) return;
+  G.render.setSize(w, h, false); G.camara.aspect = w / h; G.camara.updateProjectionMatrix();
+}
+function conectarControles(cv) {
+  const dedos = new Map(); let pellizco = 0;
+  const soltar = e => { dedos.delete(e.pointerId); pellizco = 0; };
+  cv.addEventListener("pointerdown", e => { dedos.set(e.pointerId, [e.clientX, e.clientY]); orb.libre = false; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } });
+  cv.addEventListener("pointermove", e => {
+    const antes = dedos.get(e.pointerId); if (!antes) return;
+    dedos.set(e.pointerId, [e.clientX, e.clientY]);
+    if (dedos.size === 1) {
+      orb.th -= (e.clientX - antes[0]) * 0.008;
+      orb.ph = Math.min(1.53, Math.max(0.2, orb.ph - (e.clientY - antes[1]) * 0.006));
+    } else if (dedos.size === 2) {
+      const p = [...dedos.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+      if (pellizco) orb.r = Math.min(orb.max, Math.max(orb.min, orb.r * pellizco / d));
+      pellizco = d;
+    }
+  });
+  cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+  cv.addEventListener("wheel", e => { e.preventDefault(); orb.libre = false; orb.r = Math.min(orb.max, Math.max(orb.min, orb.r * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+  cv.addEventListener("keydown", e => {
+    const k = e.key; let usado = true;
+    if (k === "ArrowLeft") orb.th -= 0.15; else if (k === "ArrowRight") orb.th += 0.15;
+    else if (k === "ArrowUp") orb.ph = Math.max(0.2, orb.ph - 0.1); else if (k === "ArrowDown") orb.ph = Math.min(1.53, orb.ph + 0.1);
+    else if (k === "+" || k === "=") orb.r = Math.max(orb.min, orb.r * 0.9); else if (k === "-") orb.r = Math.min(orb.max, orb.r * 1.1);
+    else usado = false;
+    if (usado) { orb.libre = false; e.preventDefault(); }
+  });
+}
+function cuadro() {
+  if (!G || !$("ficha").open) { if (G) G.cuadro = 0; return; }
+  if (orb.libre && !quieto) orb.th += 0.0035;
+  const s = Math.sin(orb.ph), c = G.camara;
+  c.position.set(orb.tx + orb.r * s * Math.sin(orb.th), orb.ty + orb.r * Math.cos(orb.ph), orb.r * s * Math.cos(orb.th));
+  c.lookAt(orb.tx, orb.ty, 0);
+  G.render.render(G.escena, c);
+  G.cuadro = requestAnimationFrame(cuadro);
+}
+function limpiar(grupo) {
+  grupo.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+  });
+  while (grupo.children.length) grupo.remove(grupo.children[0]);
+}
+function textura(lienzo) {
+  const t = new THREE.CanvasTexture(lienzo); t.encoding = THREE.sRGBEncoding; t.anisotropy = G.aniso; return t;
+}
+function lienzoDe(p, i, w, h, z) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; pintar(cv, p.tex, i + 1, z); return cv; }
+function matCara(p, tex) {
+  return p.tex.brillo
+    ? new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 })
+    : new THREE.MeshStandardMaterial({ map: tex, roughness: p.cat === "cru" ? 0.9 : 0.68, metalness: 0, envMapIntensity: 0.45 });
+}
+/* Borde del tablero: capas en el triplex; aglomerado en lo demás, verdoso si es RH. */
+function matBorde(p, vertical) {
+  const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
+  if (p.n.startsWith("Triplex")) {
+    const c = cv.getContext("2d"), capas = 7;
+    for (let k = 0; k < capas; k++) { c.fillStyle = k % 2 ? "#a3845a" : "#dccaa6"; vertical ? c.fillRect(k * 64 / capas, 0, 64 / capas + 1, 64) : c.fillRect(0, k * 64 / capas, 64, 64 / capas + 1); }
+  } else {
+    const color = p.tex.t === "mdf" ? "#b98f62" : sel.tipo === "RH" ? "#8fa585" : "#b79b74";
+    pintar(cv, { t: "nucleo", c: color }, 5, 1);
+  }
+  return new THREE.MeshStandardMaterial({ map: textura(cv), roughness: 0.95, envMapIntensity: 0.3 });
+}
+function caja(w, h, d, mats) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); m.castShadow = true; m.receiveShadow = true; return m; }
+function armar() {
+  if (!G || enFicha < 0) return;
+  const p = P[enFicha], i = enFicha, g = G.grupo, t = sel.esp / 1000, real = mosaico(i);
+  limpiar(g);
+  if (sel.vista === "muestra") {
+    const cara = matCara(p, real ? texReal(real, 0.30, 0.42) : textura(lienzoDe(p, i, 768, 1075, 3.4))), bh = matBorde(p, false);
+    const m = caja(0.30, t, 0.42, [bh, bh.clone(), cara, cara.clone(), bh.clone(), bh.clone()]);
+    m.position.y = t / 2 + 0.0005; g.add(m);
+    Object.assign(orb, { r: 0.95, min: 0.3, max: 2.2, ty: 0.02, tx: 0, th: 0.75, ph: 0.98 });
+  } else if (sel.vista === "tablero") {
+    const W = p.m[0], L = p.m[1];
+    const cara = matCara(p, real ? texReal(real, W, L) : textura(lienzoDe(p, i, 800, Math.round(800 * L / W), 1))), bv = matBorde(p, true), bh = matBorde(p, false);
+    const m = caja(W, L, t, [bv, bv.clone(), bh, bh.clone(), cara, cara.clone()]);
+    const eje = new THREE.Group(); m.position.y = L / 2; eje.add(m); eje.rotation.x = -0.09; g.add(eje);
+    const fig = document.createElement("canvas"); fig.width = 120; fig.height = 400;
+    const c = fig.getContext("2d"); c.fillStyle = "rgba(52,64,58,.72)";
+    c.beginPath(); c.arc(60, 34, 27, 0, 6.2832); c.fill();
+    c.beginPath(); c.moveTo(22, 96); c.quadraticCurveTo(22, 68, 60, 68); c.quadraticCurveTo(98, 68, 98, 96); c.lineTo(92, 230); c.lineTo(84, 400); c.lineTo(64, 400); c.lineTo(60, 250); c.lineTo(56, 400); c.lineTo(36, 400); c.lineTo(28, 230); c.closePath(); c.fill();
+    const persona = new THREE.Mesh(new THREE.PlaneGeometry(0.51, 1.70), new THREE.MeshBasicMaterial({ map: textura(fig), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    persona.position.set(W / 2 + 0.5, 0.85, 0.15); g.add(persona);
+    Object.assign(orb, { r: 5.6, min: 2.2, max: 9, ty: L / 2 - 0.05, tx: 0.25, th: 0.5, ph: 1.36 });
+  } else {
+    const W = 0.9, H = 0.72, D = 0.5, e = 0.018, zoc = 0.1;
+    const base = real ? null : textura(lienzoDe(p, i, 1024, 820, 2.3));
+    const matDe = (ancho, alto, desde, mitad) => {
+      if (real) return matCara(p, texReal(real, ancho, alto, desde));
+      const tx = base.clone(); tx.needsUpdate = true;
+      if (mitad) { tx.repeat.set(0.5, 1); tx.offset.set(mitad < 0 ? 0 : 0.5, 0); }
+      return matCara(p, tx);
+    };
+    const pieza = (w, h, d, x, y, z, m) => { const b = caja(w, h, d, m); b.position.set(x, y + zoc, z); g.add(b); return b; };
+    pieza(e, H, D, -(W - e) / 2, H / 2, 0, matDe(D, H)); pieza(e, H, D, (W - e) / 2, H / 2, 0, matDe(D, H));
+    pieza(W - 2 * e, e, D, 0, e / 2, 0, matDe(W, D)); pieza(W - 2 * e, e, D, 0, H - e / 2, 0, matDe(W, D));
+    pieza(W - 2 * e, H, 0.006, 0, H / 2, -D / 2 + 0.003, matDe(W, H));
+    const metal = new THREE.MeshStandardMaterial({ color: 0x2a2c2b, roughness: 0.35, metalness: 0.7 });
+    [-1, 1].forEach(lado => {
+      const anchoP = W / 2 - 0.003;
+      pieza(anchoP, H - 0.004, e, lado * (anchoP / 2 + 0.0015), H / 2, D / 2 + e / 2 + 0.001, matDe(W / 2, H, lado < 0 ? 0 : W / 2, lado));
+      pieza(0.012, 0.16, 0.014, lado * 0.04, H - 0.14, D / 2 + e + 0.012, metal.clone());
+    });
+    const zocalo = caja(W - 0.04, zoc, D - 0.06, new THREE.MeshStandardMaterial({ color: 0x141615, roughness: 0.85, envMapIntensity: 0.15 })); zocalo.position.set(0, zoc / 2, -0.01); g.add(zocalo);
+    const meson = caja(W + 0.02, 0.03, D + 0.04, new THREE.MeshStandardMaterial({ color: 0xd9dad6, roughness: 0.4, envMapIntensity: 0.6 })); meson.position.set(0, zoc + H + 0.015, 0.01); g.add(meson);
+    metal.dispose(); if (base) base.dispose();
+    Object.assign(orb, { r: 2.5, min: 1.1, max: 5, ty: 0.42, tx: 0, th: 0.62, ph: 1.22 });
+  }
+  orb.libre = true;
+}
+
+/* ───────── Ficha ───────── */
+function botones(cont, opciones, actual, alElegir) {
+  cont.textContent = "";
+  opciones.forEach(o => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = o[1];
+    b.setAttribute("aria-pressed", String(o[0] === actual));
+    b.addEventListener("click", () => alElegir(o[0]));
+    cont.appendChild(b);
+  });
+}
+function pintarInterruptorFicha() {
+  const b = $("fichaOcultar"), apagado = ocultos.has(enFicha);
+  b.hidden = !dueno; b.setAttribute("aria-pressed", String(!apagado));
+  b.textContent = apagado ? "Oculto a los clientes" : "Visible para los clientes";
+}
+function pintarFicha() {
+  const p = P[enFicha];
+  $("fichaNombre").textContent = p.n;
+  $("fichaGrupo").textContent = NOMBRE_CAT[p.cat] + (p.oferta ? " · En oferta" : "") + (p.nuevo ? " · Colección nueva" : "");
+  botones($("opVista"), VISTAS, sel.vista, v => { sel.vista = v; pintarFicha(); armar(); });
+  $("ayudaVista").textContent = VISTAS.find(v => v[0] === sel.vista)[2](p);
+  botones($("opEsp"), p.e.map(e => [e, coma(e) + " mm"]), sel.esp, e => { sel.esp = e; pintarFicha(); armar(); });
+  $("bloqueTipo").hidden = p.tipos.length < 2;
+  botones($("opTipo"), p.tipos.map(t => [t, t]), sel.tipo, t => { sel.tipo = t; pintarFicha(); armar(); });
+  const h = $("hechos"); h.textContent = "";
+  [["Medida del tablero", medida(p)], ["Espesores", espesores(p)], ["Tipos", p.tipos.length ? p.tipos.join(" y ") : "Mueblería"]].forEach(f => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = f[0]; dd.textContent = f[1]; h.append(dt, dd);
+  });
+  pintarInterruptorFicha();
+}
+function vistaPlana() {
+  const cv = $("lienzoPlano"), p = P[enFicha];
+  cv.width = 900; cv.height = 700; const img = fotos.get(enFicha);
+  if (img) { const k = Math.max(900 / img.naturalWidth, 700 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k; cv.getContext("2d").drawImage(img, (900 - w) / 2, (700 - h) / 2, w, h); }
+  else pintar(cv, p.tex, enFicha + 1, 2);
+  cv.hidden = false; $("lienzo3d").hidden = true;
+  $("pista").textContent = "Tu navegador no pudo abrir la vista 3D. Esta es la vista plana del acabado.";
+}
+function abrirFicha(i) {
+  enFicha = i; const p = P[i];
+  sel.esp = p.e.includes(15) ? 15 : p.e.includes(18) ? 18 : p.e[0];
+  sel.tipo = p.tipos[0] || "STD";
+  pintarFicha();
+  const d = $("ficha"); if (!d.open) d.showModal();
+  if (iniciar3D()) { ajustar(); armar(); if (!G.cuadro) G.cuadro = requestAnimationFrame(cuadro); } else vistaPlana();
+}
+function mover(paso) {
+  const lista = visiblesAhora(); if (!lista.length) return;
+  const pos = lista.indexOf(enFicha);
+  abrirFicha(lista[((pos < 0 ? 0 : pos + paso) + lista.length) % lista.length]);
+}
+
+/* ───────── Arranque ───────── */
+cargarSeleccion();
+crearTarjetas();
+refrescar();
+cargarFotos();
+$("buscar").addEventListener("input", e => { texto = e.target.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); refrescar(); });
+$("entrarDueno").addEventListener("click", () => { dueno = true; refrescar(); $("barraDueno").scrollIntoView({ block: "nearest" }); });
+$("salirDueno").addEventListener("click", () => { dueno = false; $("enlaceManual").hidden = true; refrescar(); });
+$("mostrarTodos").addEventListener("click", () => { ocultos.clear(); $("enlaceManual").hidden = true; guardarSeleccion(); refrescar(); });
+$("copiarEnlace").addEventListener("click", copiarEnlace);
+$("fichaCerrar").addEventListener("click", () => $("ficha").close());
+$("ficha").addEventListener("click", e => { if (e.target === $("ficha")) $("ficha").close(); });
+$("ficha").addEventListener("close", () => { enFicha = -1; if (G) { cancelAnimationFrame(G.cuadro); G.cuadro = 0; limpiar(G.grupo); } });
+$("fichaOcultar").addEventListener("click", () => alternar(enFicha));
+$("anterior").addEventListener("click", () => mover(-1));
+$("siguiente").addEventListener("click", () => mover(1));
+window.addEventListener("hashchange", () => { const c = codigoDelEnlace(); if (c && c !== aCodigo(ocultos)) { ocultos = aConjunto(c); refrescar(); } });
+addEventListener("claude:export", e => e.detail.setRows("#rejilla", visiblesAhora().map(i => ({
+  "Tablero": P[i].n, "Grupo": NOMBRE_CAT[P[i].cat], "Medida": medida(P[i]), "Espesores": espesores(P[i]), "Tipos": P[i].tipos.join(" y "),
+  "Estado": ocultos.has(i) ? "Oculto a los clientes" : "Visible"
+}))));
+</script>
+</body>
+</html>
