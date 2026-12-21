@@ -7,6 +7,10 @@
 const CLAVE = "tienda-prototipo-v1";
 /* WhatsApp del almacén (Colombia, +57). */
 const WHATSAPP = "https://wa.me/573225830623";
+/* Dirección del almacén, sacada de Google Maps (Street View). Falta el número de la casa y el horario. */
+const DIRECCION = "Tv. 14, Turbaco, Bolívar";
+const PUNTO = "10.3348871,-75.4124774";
+const COMO_LLEGAR = "https://www.google.com/maps/dir/?api=1&destination=" + PUNTO;
 const CATEGORIAS = [["tableros", "Tableros"], ["herrajes", "Herrajes"], ["tornilleria", "Tornillería"], ["cantos", "Cantos"], ["pegantes", "Pegantes"], ["herramientas", "Herramientas"]];
 const NOMBRE_CATEGORIA = Object.fromEntries(CATEGORIAS);
 
@@ -239,8 +243,8 @@ function vistaInicio() {
 </main>
 <footer class="pie">
 <a class="btn amarillo" href="${WHATSAPP}" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
-<div class="par">${pronto("Cómo llegar", "Falta la dirección del almacén para abrir el mapa.", " ")}${pronto("Escríbenos", "El buzón de mensajes todavía no está en el prototipo.", " ")}</div>
-<p>[DIRECCIÓN DEL ALMACÉN] · [HORARIO]<br>Productos y precios de ejemplo.</p>
+<div class="par"><a href="${COMO_LLEGAR}" target="_blank" rel="noopener">Cómo llegar</a>${pronto("Escríbenos", "El buzón de mensajes todavía no está en el prototipo.", " ")}</div>
+<p>${DIRECCION} · [HORARIO]<br>Productos y precios de ejemplo.</p>
 </footer></div>`
   };
 }
@@ -521,9 +525,9 @@ function vistaPedido(r) {
 ${p.items.map(i => `<p class="linea raya"><span>${i.cant} × ${h(i.nombre)}</span><span>${plata(i.precio * i.cant)}</span></p>`).join("")}
 <p class="total" style="padding-top:10px"><span>${enLinea ? "Total pagado en línea" : "Total a pagar en caja"}</span><span>${plata(p.total)}</span></p>
 <p class="suave" style="font-size:14px;padding-top:4px">${enLinea ? "IVA incluido. Pago simulado con " + h(p.medio || "la pasarela") + ": no se cobró nada." : "IVA incluido. El precio se confirma en caja con el de ese día."}</p></section>
-<section class="seccion"><div class="mapa">Mapa del almacén</div>
-<p style="font-size:15px;line-height:1.45">[DIRECCIÓN DEL ALMACÉN]<br>[HORARIO DE ATENCIÓN]</p>
-${pronto("Cómo llegar", "Falta la dirección del almacén para abrir el mapa.", "btn grande")}
+<section class="seccion"><iframe class="mapa" title="Mapa del almacén" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${PUNTO}&z=17&hl=es&output=embed"></iframe>
+<p style="font-size:15px;line-height:1.45">${DIRECCION}<br>[HORARIO DE ATENCIÓN]</p>
+<a class="btn grande" href="${COMO_LLEGAR}" target="_blank" rel="noopener">Cómo llegar</a>
 <div class="rejilla-2">${pronto("Guardar imagen", "Guardar el código como imagen todavía no está en el prototipo.")}<a class="btn borde" href="${WHATSAPP}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar al almacén por WhatsApp</a></div>
 </section>
 <p class="nota-pie">En el mostrador, el vendedor busca el código en el <a href="#/panel/pedidos/${p.cod}">panel del almacén</a> y factura en Loggro.</p>
