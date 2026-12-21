@@ -218,3 +218,10 @@ tr.actual th, tr.actual td { background: var(--verde-claro); }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .chip, .op { transition: background-color .12s, border-color .12s; }
 }
+
+/* Dibujos de ejemplo de los productos (mientras llegan las fotos reales). */
+.foto.dibujo { background: #EEF1EE; }
+.foto.dibujo svg { width: 64%; height: 64%; }
+.item .foto.dibujo svg { width: 82%; height: 82%; }
+.galeria .minis svg { width: 70%; height: 70%; }
+.card .btn + .btn { margin-top: 6px; }

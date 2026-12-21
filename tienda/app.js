@@ -38,6 +38,39 @@ const PRODUCTOS = [
   { cod: "600140", n: "Escuadra de carpintero 30 cm", cat: "herramientas", sub: "Medición", precio: 22400, ex: 5, medida: "30 cm" }
 ];
 
+/* Dibujos de ejemplo para cada producto, mientras llegan las fotos reales. [tipo, color] por código. */
+const DIBUJO = {
+  "100245": ["cazoleta"], "100246": ["cazoleta"], "100310": ["piano"], "100311": ["nudo"], "100315": ["nudo", "#BFDCE8"], "100318": ["cazoleta"],
+  "100412": ["corredera"], "100520": ["manija"], "100610": ["pata"], "400110": ["tornillo"], "400112": ["tornillo"], "400210": ["tornillo"],
+  "400310": ["minifix"], "400410": ["tarugo"], "200118": ["canto", "#F6F6F4"], "200120": ["canto", "#D2B28A"], "200122": ["canto", "#3A2F2C"], "200130": ["canto", "#5C5D5F"],
+  "500110": ["galon"], "500112": ["botella", "#F2B705"], "500210": ["botella", "#FFFFFF"], "500310": ["cartucho"],
+  "600110": ["broca"], "600120": ["prensa"], "600130": ["flexometro"], "600140": ["escuadra"]
+};
+const TRAZOS = {
+  cazoleta: () => '<circle cx="34" cy="50" r="18" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/><circle cx="34" cy="50" r="11" fill="#E8ECEA" stroke="#4F5D57" stroke-width="1.5"/><rect x="46" y="41" width="40" height="18" rx="3" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/><rect x="52" y="46" width="16" height="8" rx="2" fill="#7C8B85"/><circle cx="78" cy="50" r="2.5" fill="#4F5D57"/>',
+  piano: () => '<rect x="40" y="8" width="9" height="84" fill="#B4BEBA" stroke="#4F5D57" stroke-width="1.5"/><rect x="51" y="8" width="9" height="84" fill="#B4BEBA" stroke="#4F5D57" stroke-width="1.5"/><rect x="48" y="8" width="4" height="84" rx="2" fill="#4F5D57"/>' + [16, 30, 44, 58, 72, 86].map(y => `<circle cx="44.5" cy="${y}" r="1.6" fill="#4F5D57"/><circle cx="55.5" cy="${y}" r="1.6" fill="#4F5D57"/>`).join(""),
+  nudo: c => `<rect x="24" y="26" width="23" height="48" rx="2" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/><rect x="53" y="26" width="23" height="48" rx="2" fill="${c || "#B4BEBA"}" stroke="#4F5D57" stroke-width="2"/><rect x="46" y="20" width="8" height="60" rx="4" fill="#4F5D57"/>` + [36, 50, 64].map(y => `<circle cx="35" cy="${y}" r="2.2" fill="#4F5D57"/>${c ? "" : `<circle cx="65" cy="${y}" r="2.2" fill="#4F5D57"/>`}`).join(""),
+  corredera: () => '<rect x="10" y="36" width="62" height="11" rx="2" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/><rect x="28" y="52" width="62" height="11" rx="2" fill="#DDE3E0" stroke="#4F5D57" stroke-width="2"/>' + [18, 34, 50, 64].map(x => `<circle cx="${x}" cy="41.5" r="1.8" fill="#4F5D57"/><circle cx="${x + 18}" cy="57.5" r="1.8" fill="#4F5D57"/>`).join(""),
+  manija: () => '<rect x="25" y="50" width="6" height="16" fill="#7C8B85"/><rect x="69" y="50" width="6" height="16" fill="#7C8B85"/><rect x="12" y="40" width="76" height="11" rx="5.5" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/>',
+  pata: () => '<rect x="46" y="14" width="8" height="20" fill="#7C8B85"/><rect x="36" y="32" width="28" height="34" rx="3" fill="#4F5D57"/><ellipse cx="50" cy="70" rx="24" ry="7" fill="#16241F"/>',
+  tornillo: () => [[32, 0], [50, 6], [68, 0]].map(([x, y]) => `<path d="M${x - 9} ${22 + y}h18l-5 8h-8z" fill="#7C8B85" stroke="#4F5D57" stroke-width="1.5"/><path d="M${x - 3} ${30 + y}h6v36l-3 10l-3-10z" fill="#B4BEBA" stroke="#4F5D57" stroke-width="1.5"/>` + [36, 43, 50, 57].map(t => `<path d="M${x - 4} ${t + y + 3}l8-3" stroke="#4F5D57" stroke-width="1.5"/>`).join("")).join(""),
+  minifix: () => '<rect x="48" y="44" width="38" height="8" rx="2" fill="#B4BEBA" stroke="#4F5D57" stroke-width="1.5"/><circle cx="34" cy="48" r="18" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/><path d="M34 37v22M23 48h22" stroke="#4F5D57" stroke-width="3" stroke-linecap="round"/>',
+  tarugo: () => [[26, 30], [44, 38], [62, 30]].map(([x, y]) => `<rect x="${x}" y="${y}" width="13" height="38" rx="4" fill="#D9BA8C" stroke="#8A6A3C" stroke-width="1.5"/><path d="M${x + 4.5} ${y + 5}v28M${x + 8.5} ${y + 5}v28" stroke="#8A6A3C" stroke-width="1"/>`).join(""),
+  canto: c => `<path d="M50 80h38v9H50z" fill="${c}" stroke="#4F5D57" stroke-width="1.5"/><circle cx="50" cy="52" r="33" fill="${c}" stroke="#4F5D57" stroke-width="2"/><circle cx="50" cy="52" r="25" fill="none" stroke="#4F5D57" stroke-width=".8" opacity=".5"/><circle cx="50" cy="52" r="18" fill="none" stroke="#4F5D57" stroke-width=".8" opacity=".5"/><circle cx="50" cy="52" r="11" fill="#E4E9E5" stroke="#4F5D57" stroke-width="2"/>`,
+  galon: () => '<path d="M34 30q16-22 32 0" fill="none" stroke="#4F5D57" stroke-width="2.5"/><rect x="26" y="30" width="48" height="56" rx="4" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2"/><rect x="26" y="44" width="48" height="28" fill="#F2B705"/><rect x="34" y="53" width="32" height="4" rx="2" fill="#16241F"/><rect x="34" y="61" width="20" height="3" rx="1.5" fill="#16241F"/><rect x="26" y="30" width="48" height="6" rx="3" fill="#7C8B85"/>',
+  botella: c => `<rect x="43" y="12" width="14" height="9" rx="2" fill="#0E5A43"/><path d="M45 21h10v10l9 10v42q0 5-5 5H41q-5 0-5-5V41l9-10z" fill="${c}" stroke="#4F5D57" stroke-width="2"/><rect x="36" y="50" width="28" height="22" fill="#0E5A43"/><rect x="41" y="58" width="18" height="3.5" rx="1.7" fill="#fff"/>`,
+  cartucho: () => '<path d="M46 30l3-22h2l3 22z" fill="#DDE3E0" stroke="#4F5D57" stroke-width="1.5"/><rect x="38" y="30" width="24" height="56" rx="3" fill="#DDE3E0" stroke="#4F5D57" stroke-width="2"/><rect x="38" y="44" width="24" height="26" fill="#0E5A43"/><rect x="43" y="55" width="14" height="3.5" rx="1.7" fill="#fff"/><rect x="36" y="84" width="28" height="5" rx="2" fill="#7C8B85"/>',
+  broca: () => '<rect x="46" y="10" width="8" height="44" fill="#B4BEBA" stroke="#4F5D57" stroke-width="1.5"/><rect x="30" y="54" width="40" height="20" rx="2" fill="#7C8B85" stroke="#4F5D57" stroke-width="2"/><path d="M30 74l6 6M70 74l-6 6M46 74l4 12l4-12z" fill="#4F5D57" stroke="#4F5D57" stroke-width="2"/><path d="M38 54v20M62 54v20" stroke="#4F5D57" stroke-width="1.5"/>',
+  prensa: () => '<path d="M68 20H32v60h36" fill="none" stroke="#0E5A43" stroke-width="10" stroke-linejoin="round"/><rect x="60" y="24" width="10" height="6" fill="#4F5D57"/><rect x="62" y="44" width="6" height="42" fill="#B4BEBA" stroke="#4F5D57" stroke-width="1.5"/><rect x="59" y="40" width="12" height="5" rx="1" fill="#4F5D57"/><rect x="54" y="88" width="22" height="5" rx="2.5" fill="#4F5D57"/>',
+  flexometro: () => '<rect x="66" y="64" width="26" height="9" fill="#FFE27A" stroke="#4F5D57" stroke-width="1.5"/><path d="M72 64v4M78 64v5M84 64v4" stroke="#4F5D57" stroke-width="1"/><rect x="18" y="26" width="52" height="52" rx="10" fill="#F2B705" stroke="#4F5D57" stroke-width="2"/><circle cx="44" cy="52" r="15" fill="#16241F"/><circle cx="44" cy="52" r="4" fill="#F2B705"/>',
+  escuadra: () => '<path d="M20 14h14v54h50v14H20z" fill="#B4BEBA" stroke="#4F5D57" stroke-width="2" stroke-linejoin="round"/>' + [24, 34, 44, 54].map(y => `<path d="M20 ${y}h6" stroke="#4F5D57" stroke-width="1.5"/>`).join("") + [44, 54, 64, 74].map(x => `<path d="M${x} 82v-6" stroke="#4F5D57" stroke-width="1.5"/>`).join("")
+};
+/* clase: "" tarjeta o carrito, "principal" ficha, "mini" miniatura (solo el dibujo). */
+function dibujo(cod, clase) {
+  const d = DIBUJO[cod], svg = d ? `<svg viewBox="0 0 100 100" aria-hidden="true">${TRAZOS[d[0]](d[1])}</svg>` : "";
+  return clase === "mini" ? svg : `<div class="foto dibujo${clase ? " " + clase : ""}">${svg || "Foto del producto"}</div>`;
+}
+
 /* ───────── Utilidades ───────── */
 const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const plata = n => "$ " + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -129,6 +162,12 @@ function noEsta(msg) {
   return { t: "No encontrado", html: `<div class="pag">${cab("#/", "Inicio", true)}<main><div class="vacio"><p>${h(msg)}</p><a class="btn" href="#/">Ir al inicio</a></div></main></div>` };
 }
 
+/* El tablero que se agrega desde una tarjeta: el espesor más usado (15 o 18 mm) si hay; si no, el primero con existencias. */
+function preferida(i) {
+  const p = P[i], v = variantes(i), esp = p.e.includes(15) ? 15 : p.e.includes(18) ? 18 : p.e[0];
+  const usual = v.find(a => a.id === "T" + i + "-" + esp + "-" + (p.tipos[0] || "STD"));
+  return usual.ex > 0 ? usual : v.find(a => a.ex > 0) || usual;
+}
 /* Lista única para buscar: productos publicados y tableros (un tablero, una tarjeta). */
 function fichas() {
   const lista = PRODUCTOS.filter(p => !estado.ocultos.includes(p.cod)).map(p => {
@@ -136,8 +175,8 @@ function fichas() {
     return { tipo: "p", a, nombre: p.n, cat: p.cat, texto: sinTildes(p.n + " " + p.sub + " " + NOMBRE_CATEGORIA[p.cat] + " " + p.cod), precio: a.precio, oferta: a.oferta, hay: a.ex > 0 };
   });
   P.forEach((p, i) => {
-    const v = variantes(i), min = v.reduce((m, a) => a.precio < m.precio ? a : m);
-    lista.push({ tipo: "t", i, nombre: "Tablero " + p.n, cat: "tableros", sub: NOMBRE_CAT[p.cat], texto: sinTildes("tablero tableros " + p.n + " " + NOMBRE_CAT[p.cat] + " " + codTablero(i)), precio: min.precio, oferta: !!p.oferta, hay: v.some(a => a.ex > 0) });
+    const a = preferida(i), [, esp, tipo] = a.id.split("-");
+    lista.push({ tipo: "t", i, a, nombre: "Tablero " + p.n, cat: "tableros", sub: NOMBRE_CAT[p.cat] + " · " + coma(esp) + " mm" + (p.tipos.length ? " " + tipo : ""), texto: sinTildes("tablero tableros " + p.n + " " + NOMBRE_CAT[p.cat] + " " + codTablero(i)), precio: a.precio, oferta: a.oferta, hay: a.ex > 0 });
   });
   return lista;
 }
@@ -147,12 +186,13 @@ function tarjeta(f, nivel, conBoton) {
 <img class="foto" src="../fotos/${FOTOS[f.i]}.jpg" alt="" loading="lazy">
 <div class="cuerpo"><h${nivel} class="nom"><a href="#/tablero/${f.i}">${h(f.nombre)}</a></h${nivel}>
 <p class="sub">${f.sub}</p>
-<p class="precio empuje"><span class="sub">Desde</span> ${plata(f.precio)}${sello}</p>
-${f.hay ? '<p class="disp">Disponible</p>' : '<p class="disp agotado">Agotado. Llega pronto</p>'}
-${conBoton ? `<a class="btn borde" href="#/tablero/${f.i}">Ver en 3D</a>` : ""}</div></article>`;
+${f.oferta ? `<p class="antes empuje"><span class="oculto-visual">Antes </span>${plata(f.a.lista)}</p><p class="precio">${plata(f.precio)}${sello}</p>` : `<p class="precio empuje">${plata(f.precio)}</p>`}
+${disponibilidad(f.a.ex)}
+${f.hay ? `<button type="button" class="btn" data-acc="agregar" data-id="${f.a.id}">Agregar</button>` : pronto("Avísame", MSG_AVISAME)}
+<a class="btn borde" href="#/tablero/${f.i}">Ver en 3D</a></div></article>`;
   const a = f.a;
   return `<article class="card">
-<div class="foto">Foto del producto</div>
+${dibujo(a.cod)}
 <div class="cuerpo"><h${nivel} class="nom"><a href="${a.url}">${h(a.nombre)}</a></h${nivel}>
 <p class="sub">[MARCA]</p>
 ${a.oferta ? `<p class="antes empuje"><span class="oculto-visual">Antes </span>${plata(a.lista)}</p><p class="precio">${plata(a.precio)}${sello}</p>` : `<p class="precio empuje">${plata(a.precio)}</p>`}
@@ -187,7 +227,7 @@ function vistaInicio() {
 </div>
 <section class="seccion" style="padding-top:0;gap:12px">
 <div class="encabezado"><h2 class="t" style="font-size:24px">Lo más buscado</h2><a href="#/buscar" style="font-weight:600;font-size:15px">Ver todo</a></div>
-<div class="rejilla">${top.map(f => tarjeta(f, 3, false)).join("")}</div>
+<div class="rejilla">${top.map(f => tarjeta(f, 3, true)).join("")}</div>
 </section>
 <section class="seccion"><h2 class="t" style="font-size:24px">Compra como prefieras</h2>
 <div class="formas">
@@ -268,7 +308,7 @@ ${enCarro ? `<p class="suave" style="font-size:14px">Ya tienes ${enCarro} en el 
   return {
     t: p.n, html: `<div class="pag">${cab(ultimaBusqueda, "Resultados", true)}
 <main><div class="dos">
-<div class="galeria"><div class="foto principal">Foto principal del producto</div><div class="minis"><div>Foto 1</div><div>Foto 2</div><div>Foto 3</div><div>Foto 4</div></div></div>
+<div class="galeria">${dibujo(p.cod, "principal")}<div class="minis"><div>${dibujo(p.cod, "mini")}</div><div>Foto 2</div><div>Foto 3</div><div>Foto 4</div></div></div>
 <div>
 <section class="seccion" style="gap:8px">
 <p class="suave" style="font-size:14px">${NOMBRE_CATEGORIA[p.cat]} / ${p.sub}</p>
@@ -285,7 +325,7 @@ ${existencias}
 <section class="seccion" style="gap:4px"><h2 class="t" style="font-size:22px">Datos</h2>
 <dl><div class="dato"><dt>Marca</dt><dd>[MARCA]</dd></div>${p.medida ? `<div class="dato"><dt>Medida</dt><dd>${p.medida}</dd></div>` : ""}<div class="dato"><dt>Material</dt><dd>[MATERIAL]</dd></div><div class="dato"><dt>Se vende por</dt><dd>${p.por || "Unidad"}</dd></div></dl></section>
 </div></div>
-<p class="nota-pie">El precio y la disponibilidad vendrán de Loggro. Producto y precio de ejemplo.</p>
+<p class="nota-pie">El precio y la disponibilidad vendrán de Loggro. Producto y precio de ejemplo. La imagen es un dibujo: aquí irán las fotos reales del almacén.</p>
 </main></div>`
   };
 }
@@ -375,7 +415,7 @@ function vistaCarrito() {
 ${cab(ultimaBusqueda, "Seguir comprando", false, `<h1 class="t" style="font-size:30px;padding:0 4px 8px">Tu carrito, ${plural(ls.length, "producto", "productos")}</h1>`)}
 <main><div class="dos">
 <section class="seccion" style="flex-grow:1.4">${ls.map(l => `<article class="item">
-${l.a.foto ? `<img class="foto" src="${l.a.foto}" alt="">` : '<div class="foto">Foto</div>'}
+${l.a.foto ? `<img class="foto" src="${l.a.foto}" alt="">` : dibujo(l.a.cod)}
 <div class="info"><h2><a href="${l.a.url}">${h(l.a.nombre)}</a></h2>
 <p style="font-size:14px" class="${l.a.ex <= 5 ? "disp poco" : "suave"}">${plata(l.a.precio)} ${l.a.unidad}${l.a.oferta ? ", en oferta" : ""}${l.a.ex <= 5 ? ". Quedan " + l.a.ex : ""}</p>
 <div class="fila-titulo"><div class="cantidad" role="group" aria-label="Cantidad de ${h(l.a.nombre)}"><button type="button" class="paso" data-acc="baja" data-id="${l.a.id}" aria-label="Quitar una unidad"${l.cant <= 1 ? " disabled" : ""}>−</button><span>${l.cant}</span><button type="button" class="paso" data-acc="sube" data-id="${l.a.id}" aria-label="Agregar una unidad"${l.cant >= l.a.ex ? " disabled" : ""}>+</button></div>
@@ -598,7 +638,11 @@ const ACCIONES = {
   },
   agregar(b) {
     if (!poner(b.dataset.id, 1)) return;
-    document.querySelectorAll('.cab a[href="#/carrito"]').forEach(a => { a.textContent = "Carrito (" + lineas().length + ")"; });
+    const n = lineas().length;
+    document.querySelectorAll('.cab a[href="#/carrito"]').forEach(a => {
+      if (a.classList.contains("carro")) { a.querySelector("span").textContent = n; a.setAttribute("aria-label", "Ver carrito, " + plural(n, "producto", "productos")); }
+      else a.textContent = "Carrito (" + n + ")";
+    });
     avisar("Agregado al carrito: " + articulo(b.dataset.id).nombre);
   },
   masProd() { cantProd++; dibujar(true); },
