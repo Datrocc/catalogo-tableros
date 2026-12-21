@@ -124,7 +124,7 @@ function articulo(id) {
 }
 function nuevoPedido(cod, fecha, nombre, cel, pago, est, lineas) {
   return {
-    cod, fecha, nombre, cel, pago, estado: est, factura: "",
+    cod, fecha, nombre, cel, pago, estado: est, factura: "", ref: pago === "linea" ? "SIMULADO-" + cod.slice(3) : "",
     items: lineas.map(l => ({ id: l.a.id, cod: l.a.cod, nombre: l.a.nombre, cant: l.cant, precio: l.a.precio, oferta: l.a.oferta })),
     total: lineas.reduce((s, l) => s + l.a.precio * l.cant, 0)
   };
@@ -440,8 +440,8 @@ ${lista > total ? `<p class="linea disp" style="font-size:15px"><span>Ahorras co
 <p class="suave" style="font-size:13px">Prototipo: tu nombre y tu celular se guardan solo en este navegador.</p>
 </form>
 <div class="caja"><h3 style="font-size:17px">Pagar en línea</h3>
-<p class="suave" style="font-size:15px;line-height:1.4">Con tarjeta o transferencia, por la pasarela de pagos. Llega en la versión 2.</p>
-${pronto("Pagar " + plata(total), "El pago en línea llega en la versión 2. En el prototipo no se cobra nada.", "btn borde")}</div>
+<p class="suave" style="font-size:15px;line-height:1.4">Con tarjeta, PSE o Nequi, por la pasarela de pagos Wompi.</p>
+<a class="btn borde" href="#/pago">Pagar ${plata(total)} en línea</a></div>
 <a style="display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:600;text-align:center" href="${WHATSAPP}?text=${encodeURIComponent(textoCarrito(ls, "Hola, quiero cotizar este carrito:"))}" target="_blank" rel="noopener">Enviar este carrito por WhatsApp para cotizar</a>
 </section></div>
 </div></main></div>`
@@ -461,6 +461,44 @@ function generarPedido() {
   location.hash = "#/pedido/" + cod;
 }
 
+/* ───────── Pago en línea (simulado) ─────────
+   En la tienda real aquí se abre la ventana de pagos de Wompi. El prototipo no pide datos de pago ni cobra:
+   solo deja escoger cómo termina el pago para mostrar qué pasa después. */
+const MEDIOS = [["tarjeta", "Tarjeta de crédito o débito"], ["pse", "PSE (cuenta bancaria)"], ["nequi", "Nequi"], ["bancolombia", "Botón Bancolombia"]];
+let medio = "tarjeta", pagoRechazado = false;
+function vistaPago() {
+  const ls = lineas();
+  if (!ls.length) return noEsta("Tu carrito está vacío: no hay nada que pagar.");
+  const total = ls.reduce((s, l) => s + l.a.precio * l.cant, 0);
+  return {
+    t: "Pago en línea (simulación)", html: `<div class="pag">${cab("#/carrito", "Volver al carrito", false)}
+<main class="angosto">
+<section class="seccion" style="padding-top:20px">
+<div class="simulacion"><strong>Simulación de pago</strong><p>En la tienda real, en este punto se abre la ventana de pagos de Wompi y el cliente paga allá. Aquí no se piden datos de tarjeta ni de banco y no se cobra nada.</p></div>
+${pagoRechazado ? '<p class="error" role="alert" style="font-size:15px">Pago rechazado (simulado). No se hizo ningún cobro y tu carrito sigue igual. Puedes intentar otra vez o pagar en el local.</p>' : ""}
+<div class="caja" style="gap:0"><h1 style="font-size:17px;padding-bottom:6px">Vas a pagar</h1>
+${ls.map(l => `<p class="linea raya"><span>${l.cant} × ${h(l.a.nombre)}</span><span>${plata(l.a.precio * l.cant)}</span></p>`).join("")}
+<p class="total" style="padding-top:10px"><span>Total</span><span>${plata(total)}</span></p>
+<p class="suave" style="font-size:14px;padding-top:4px">IVA incluido. A nombre de ${form.nom.trim() ? h(form.nom.trim()) : "[NOMBRE DEL CLIENTE]"}.</p></div>
+<div class="opcion"><span class="rot" id="rot-medio">Medio de pago (solo de muestra)</span>
+<div class="grupo" role="group" aria-labelledby="rot-medio">${MEDIOS.map(m => `<button type="button" class="op" data-acc="medio" data-v="${m[0]}" aria-pressed="${medio === m[0]}">${m[1]}</button>`).join("")}</div></div>
+<button type="button" class="btn grande" data-acc="pagoAprobado">Simular pago aprobado</button>
+<button type="button" class="btn borde" data-acc="pagoRechazado">Simular pago rechazado</button>
+<a style="display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:600" href="#/carrito">Cancelar y volver al carrito</a>
+</section>
+<p class="nota-pie">Por definir con el almacén y su contador: la cuenta de Wompi y qué medios de pago se activan.</p>
+</main></div>`
+  };
+}
+function pagar() {
+  const ls = lineas(); if (!ls.length) return;
+  const cod = "CC-" + estado.siguiente++;
+  const p = nuevoPedido(cod, Date.now(), form.nom.trim() || "[CLIENTE]", form.cel.trim() || "[CELULAR]", "linea", "alistar", ls);
+  p.medio = MEDIOS.find(m => m[0] === medio)[1];
+  estado.pedidos.unshift(p); estado.carrito = {}; guardar();
+  location.hash = "#/pedido/" + cod;
+}
+
 /* ───────── Pedido para recoger ───────── */
 const buscarPedido = cod => estado.pedidos.find(p => p.cod === String(cod || "").toUpperCase());
 const QR = '<svg role="img" aria-label="Código QR del pedido (dibujo de ejemplo, no se puede leer)" width="148" height="148" viewBox="0 0 21 21" style="background:#fff;padding:10px;border-radius:8px" shape-rendering="crispEdges"><path fill="#16241F" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#16241F" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 0h1v2H8zM10 1h2v1h-2zM9 3h1v2H9zM11 3h2v1h-2zM8 6h2v1H8zM12 5h1v3h-1zM0 8h2v1H0zM3 8h1v2H3zM5 9h3v1H5zM9 8h2v2H9zM14 8h1v1h-1zM16 8h3v1h-3zM20 9h1v2h-1zM1 10h2v1H1zM6 11h1v2H6zM8 11h3v1H8zM12 10h2v2h-2zM15 10h2v1h-2zM17 11h2v2h-2zM0 12h1v1H0zM3 12h2v1H3zM9 13h2v2H9zM13 13h2v1h-2zM8 15h1v3H8zM10 16h2v1h-2zM13 15h1v2h-1zM15 14h2v2h-2zM18 14h3v1h-3zM19 16h1v2h-1zM15 17h3v1h-3zM9 19h3v1H9zM13 18h1v3h-1zM15 19h2v2h-2zM18 19h3v1h-3z"/></svg>';
@@ -468,20 +506,21 @@ function valeHasta(p) { const d = new Date(p.fecha + 48 * 3600000); return fecha
 function vistaPedido(r) {
   const p = buscarPedido(r.partes[1]);
   if (!p) return noEsta("No hay un pedido con ese código en este navegador.");
+  const enLinea = p.pago === "linea";
   const texto = "Mi pedido en La Casa del Carpintero: " + p.cod + "\n" + p.items.map(i => i.cant + " × " + i.nombre).join("\n") + "\nTotal: " + plata(p.total);
   return {
     t: "Pedido " + p.cod, html: `<div class="pag">${cab("#/", "Inicio", false)}
 <main class="angosto">
-<section class="codigo"><h1 style="font-size:17px;font-weight:600">Muestra este código en el mostrador</h1>
+<section class="codigo">${enLinea ? '<p class="sello" style="background:#16241F;color:#fff;font-size:14px;padding:4px 10px">Pago aprobado (simulado)</p>' : ""}<h1 style="font-size:17px;font-weight:600">Muestra este código en el mostrador</h1>
 <p class="t num">${p.cod}</p>${QR}
-<p style="font-size:15px;line-height:1.4">A nombre de ${h(p.nombre)}<br>Válido hasta el ${valeHasta(p)} (plazo de ejemplo)</p></section>
+<p style="font-size:15px;line-height:1.4">A nombre de ${h(p.nombre)}<br>${enLinea ? "Referencia del pago: " + p.ref : "Válido hasta el " + valeHasta(p) + " (plazo de ejemplo)"}</p></section>
 <section class="seccion" style="padding-top:20px"><h2 class="t" style="font-size:24px">Qué sigue</h2>
-<ol style="padding-left:22px;line-height:1.5;display:flex;flex-direction:column;gap:6px"><li>Ve al almacén con este código.</li><li>Muéstralo en el mostrador: ya sabemos qué pediste.</li><li>Revisas, pagas en caja y te llevas tu pedido.</li></ol>
+<ol style="padding-left:22px;line-height:1.5;display:flex;flex-direction:column;gap:6px"><li>Ve al almacén con este código.</li><li>Muéstralo en el mostrador: ya sabemos qué pediste.</li><li>${enLinea ? "Revisas y te llevas tu pedido: ya está pago." : "Revisas, pagas en caja y te llevas tu pedido."}</li></ol>
 <p class="por-decidir">Por decidir con el almacén: si el pedido aparta la mercancía y por cuánto tiempo. Aquí se le dirá al cliente.</p></section>
 <section class="caja" style="margin:0 16px;gap:0"><h2 style="font-size:17px;padding-bottom:6px">Tu pedido</h2>
 ${p.items.map(i => `<p class="linea raya"><span>${i.cant} × ${h(i.nombre)}</span><span>${plata(i.precio * i.cant)}</span></p>`).join("")}
-<p class="total" style="padding-top:10px"><span>Total a pagar en caja</span><span>${plata(p.total)}</span></p>
-<p class="suave" style="font-size:14px;padding-top:4px">IVA incluido. El precio se confirma en caja con el de ese día.</p></section>
+<p class="total" style="padding-top:10px"><span>${enLinea ? "Total pagado en línea" : "Total a pagar en caja"}</span><span>${plata(p.total)}</span></p>
+<p class="suave" style="font-size:14px;padding-top:4px">${enLinea ? "IVA incluido. Pago simulado con " + h(p.medio || "la pasarela") + ": no se cobró nada." : "IVA incluido. El precio se confirma en caja con el de ese día."}</p></section>
 <section class="seccion"><div class="mapa">Mapa del almacén</div>
 <p style="font-size:15px;line-height:1.45">[DIRECCIÓN DEL ALMACÉN]<br>[HORARIO DE ATENCIÓN]</p>
 ${pronto("Cómo llegar", "Falta la dirección del almacén para abrir el mapa.", "btn grande")}
@@ -578,7 +617,7 @@ function vistaPanelPedidos(r) {
 <div style="flex:1.3 1 320px;min-width:0;display:flex;flex-direction:column">
 ${pedido.items.map(i => `<p class="linea raya"><span>${i.cod} · ${i.cant} × ${h(i.nombre)}${i.oferta ? " (oferta " + plata(i.precio) + ")" : ""}</span><span>${plata(i.precio * i.cant)}</span></p>`).join("")}
 <p class="total" style="font-size:20px;padding-top:10px"><span>Total</span><span>${plata(pedido.total)}</span></p>
-<p class="suave" style="font-size:15px;padding-top:10px;line-height:1.5">Cliente: ${h(pedido.nombre)} · Celular: ${h(pedido.cel)}<br>Hecho: ${cuando(pedido.fecha)}. ${pedido.pago === "linea" ? "Referencia de la pasarela: [REFERENCIA]." : "Válido hasta el " + valeHasta(pedido) + " (plazo de ejemplo)."}${pedido.estado === "entregado" && pedido.factura ? "<br>Factura en Loggro: " + h(pedido.factura) : ""}</p></div>
+<p class="suave" style="font-size:15px;padding-top:10px;line-height:1.5">Cliente: ${h(pedido.nombre)} · Celular: ${h(pedido.cel)}<br>Hecho: ${cuando(pedido.fecha)}. ${pedido.pago === "linea" ? "Referencia de la pasarela: " + h(pedido.ref || "[REFERENCIA]") + "." : "Válido hasta el " + valeHasta(pedido) + " (plazo de ejemplo)."}${pedido.estado === "entregado" && pedido.factura ? "<br>Factura en Loggro: " + h(pedido.factura) : ""}</p></div>
 <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:10px">
 ${pedido.estado === "alistar" ? `<button type="button" class="btn" data-acc="alistado" data-id="${pedido.cod}">Marcar como alistado</button>` : ""}
 ${pedido.estado === "alistar" || pedido.estado === "listo" ? `<label class="rotulo">Número de la factura en Loggro<input id="factura" class="campo" type="text" autocomplete="off" value="${h(pedido.factura)}" data-ped="${pedido.cod}"></label>
@@ -603,7 +642,7 @@ ${detalle}
 }
 
 /* ───────── Rutas y pintado ───────── */
-const RUTAS = { "": vistaInicio, buscar: vistaBuscar, producto: vistaProducto, tablero: vistaTablero, carrito: vistaCarrito, pedido: vistaPedido, panel: vistaPanel };
+const RUTAS = { "": vistaInicio, buscar: vistaBuscar, producto: vistaProducto, tablero: vistaTablero, carrito: vistaCarrito, pago: vistaPago, pedido: vistaPedido, panel: vistaPanel };
 function ruta() {
   const [camino, consulta] = location.hash.replace(/^#\/?/, "").split("?");
   return { partes: camino.split("/").filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } }), q: new URLSearchParams(consulta || "") };
@@ -658,6 +697,9 @@ const ACCIONES = {
     const el = foco && document.querySelector(foco); if (el) el.focus({ preventScroll: true });
     mostrarVista();
   },
+  medio(b) { medio = b.dataset.v; dibujar(true); },
+  pagoAprobado() { pagoRechazado = false; pagar(); },
+  pagoRechazado() { pagoRechazado = true; dibujar(true); window.scrollTo(0, 0); },
   sube: b => cambiarCantidad(b.dataset.id, 1),
   baja: b => cambiarCantidad(b.dataset.id, -1),
   quitar(b) { delete estado.carrito[b.dataset.id]; guardar(); dibujar(true); avisar("Producto quitado del carrito."); },
@@ -705,7 +747,7 @@ document.addEventListener("change", e => {
     guardar(); dibujar(true); avisar(t.checked ? "Publicado: ya se ve en la tienda." : "Oculto: ya no se ve en la tienda.");
   }
 });
-window.addEventListener("hashchange", () => { cantProd = 1; errores = {}; of.error = ""; dibujar(false); });
+window.addEventListener("hashchange", () => { cantProd = 1; errores = {}; of.error = ""; pagoRechazado = false; dibujar(false); });
 
 cargar();
 dibujar(false);

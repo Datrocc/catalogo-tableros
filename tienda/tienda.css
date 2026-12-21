@@ -225,3 +225,7 @@ tr.actual th, tr.actual td { background: var(--verde-claro); }
 .item .foto.dibujo svg { width: 82%; height: 82%; }
 .galeria .minis svg { width: 70%; height: 70%; }
 .card .btn + .btn { margin-top: 6px; }
+
+/* Aviso de la pantalla de pago simulado. */
+.simulacion { border: 2px dashed var(--tinta); border-radius: 10px; padding: 14px; background: #FFF6D6; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+.simulacion strong { text-transform: uppercase; letter-spacing: .05em; font-size: 14px; }
