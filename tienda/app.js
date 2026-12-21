@@ -5,6 +5,8 @@
    Usa de tableros3d.js: P, CATS, NOMBRE_CAT, FOTOS, fotos, VISTAS, sel, enFicha, activa3d, G y las funciones del 3D. */
 
 const CLAVE = "tienda-prototipo-v1";
+/* WhatsApp del almacén (Colombia, +57). */
+const WHATSAPP = "https://wa.me/573225830623";
 const CATEGORIAS = [["tableros", "Tableros"], ["herrajes", "Herrajes"], ["tornilleria", "Tornillería"], ["cantos", "Cantos"], ["pegantes", "Pegantes"], ["herramientas", "Herramientas"]];
 const NOMBRE_CATEGORIA = Object.fromEntries(CATEGORIAS);
 
@@ -236,7 +238,7 @@ function vistaInicio() {
 </div></section>
 </main>
 <footer class="pie">
-<a class="btn amarillo" href="https://wa.me/" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
+<a class="btn amarillo" href="${WHATSAPP}" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
 <div class="par">${pronto("Cómo llegar", "Falta la dirección del almacén para abrir el mapa.", " ")}${pronto("Escríbenos", "El buzón de mensajes todavía no está en el prototipo.", " ")}</div>
 <p>[DIRECCIÓN DEL ALMACÉN] · [HORARIO]<br>Productos y precios de ejemplo.</p>
 </footer></div>`
@@ -284,7 +286,7 @@ ${cab("#/", "Inicio", true, `<form data-form="nada" role="search" style="display
 <div><label for="orden" class="suave" style="font-size:14px">Orden</label>
 <select id="orden">${[["menor", "Menor precio"], ["mayor", "Mayor precio"], ["nombre", "Nombre"]].map(o => `<option value="${o[0]}"${fq.orden === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div></div>
 <div class="rejilla" id="resultados" style="padding:0 16px 20px"></div>
-<div class="vacio" id="sinResultados" hidden><p>No encontramos productos con ese nombre. Prueba con otra palabra o pregúntanos por WhatsApp.</p><a class="btn borde" href="https://wa.me/" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>
+<div class="vacio" id="sinResultados" hidden><p>No encontramos productos con ese nombre. Prueba con otra palabra o pregúntanos por WhatsApp.</p><a class="btn borde" href="${WHATSAPP}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>
 </main></div>`, listo: pintarResultados
   };
 }
@@ -319,7 +321,7 @@ ${enCarro ? `<p class="suave" style="font-size:14px">Ya tienes ${enCarro} en el 
 ${existencias}
 </section>
 <section class="caja" style="margin:0 16px;gap:12px">${compra}
-<a class="btn borde" style="min-height:46px" href="https://wa.me/?text=${encodeURIComponent("Hola, tengo una pregunta sobre: " + p.n + " (código " + p.cod + ")")}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></section>
+<a class="btn borde" style="min-height:46px" href="${WHATSAPP}?text=${encodeURIComponent("Hola, tengo una pregunta sobre: " + p.n + " (código " + p.cod + ")")}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></section>
 <section class="seccion" style="padding-top:20px;gap:8px"><h2 class="t" style="font-size:22px">Descripción</h2>
 <p style="line-height:1.5">[DESCRIPCIÓN DEL PRODUCTO: para qué sirve, en qué se usa y qué trae el empaque. Sale de la hoja de Excel o del catálogo del proveedor.]</p></section>
 <section class="seccion" style="gap:4px"><h2 class="t" style="font-size:22px">Datos</h2>
@@ -440,7 +442,7 @@ ${lista > total ? `<p class="linea disp" style="font-size:15px"><span>Ahorras co
 <div class="caja"><h3 style="font-size:17px">Pagar en línea</h3>
 <p class="suave" style="font-size:15px;line-height:1.4">Con tarjeta o transferencia, por la pasarela de pagos. Llega en la versión 2.</p>
 ${pronto("Pagar " + plata(total), "El pago en línea llega en la versión 2. En el prototipo no se cobra nada.", "btn borde")}</div>
-<a style="display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:600;text-align:center" href="https://wa.me/?text=${encodeURIComponent(textoCarrito(ls, "Hola, quiero cotizar este carrito:"))}" target="_blank" rel="noopener">Enviar este carrito por WhatsApp para cotizar</a>
+<a style="display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:600;text-align:center" href="${WHATSAPP}?text=${encodeURIComponent(textoCarrito(ls, "Hola, quiero cotizar este carrito:"))}" target="_blank" rel="noopener">Enviar este carrito por WhatsApp para cotizar</a>
 </section></div>
 </div></main></div>`
   };
@@ -483,7 +485,7 @@ ${p.items.map(i => `<p class="linea raya"><span>${i.cant} × ${h(i.nombre)}</spa
 <section class="seccion"><div class="mapa">Mapa del almacén</div>
 <p style="font-size:15px;line-height:1.45">[DIRECCIÓN DEL ALMACÉN]<br>[HORARIO DE ATENCIÓN]</p>
 ${pronto("Cómo llegar", "Falta la dirección del almacén para abrir el mapa.", "btn grande")}
-<div class="rejilla-2">${pronto("Guardar imagen", "Guardar el código como imagen todavía no está en el prototipo.")}<a class="btn borde" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviarme por WhatsApp</a></div>
+<div class="rejilla-2">${pronto("Guardar imagen", "Guardar el código como imagen todavía no está en el prototipo.")}<a class="btn borde" href="${WHATSAPP}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar al almacén por WhatsApp</a></div>
 </section>
 <p class="nota-pie">En el mostrador, el vendedor busca el código en el <a href="#/panel/pedidos/${p.cod}">panel del almacén</a> y factura en Loggro.</p>
 </main></div>`
