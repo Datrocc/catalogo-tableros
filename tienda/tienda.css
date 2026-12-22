@@ -252,3 +252,9 @@ iframe.mapa { border: 0; display: block; }
 .sug b { white-space: nowrap; }
 .cab .sug a.todos { justify-content: center; color: var(--verde); font-weight: 700; }
 .sug .nada { padding: 12px 8px; color: var(--suave); font-size: 15px; }
+
+/* Mis pedidos. */
+.cab .fila .marca { margin-right: auto; }
+.cab a.mis { font-size: 15px; white-space: nowrap; text-decoration: underline; }
+.pedido-mio { gap: 8px; }
+.buscador .campo { flex: 1; min-width: 0; }

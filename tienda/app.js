@@ -214,6 +214,7 @@ function vistaInicio() {
     t: "Inicio", html: `<div class="pag">
 <header class="cab alta">
 <div class="fila"><h1 class="t marca">La Casa del Carpintero</h1>
+<a class="mis" href="#/mis-pedidos">Mis pedidos</a>
 <a class="carro" href="#/carrito" aria-label="Ver carrito, ${plural(lineas().length, "producto", "productos")}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span>${lineas().length}</span></a></div>
 <form data-form="buscarInicio" role="search" style="display:flex;flex-direction:column;gap:6px">
 <label for="q">Busca por nombre</label>
@@ -549,7 +550,7 @@ function vistaPedido(r) {
 <main class="angosto">
 <section class="codigo">${enLinea ? '<p class="sello" style="background:#16241F;color:#fff;font-size:14px;padding:4px 10px">Pago aprobado (simulado)</p>' : ""}<h1 style="font-size:17px;font-weight:600">Muestra este código en el mostrador</h1>
 <p class="t num">${p.cod}</p>${QR}
-<p style="font-size:15px;line-height:1.4">A nombre de ${h(p.nombre)}<br>${enLinea ? "Referencia del pago: " + p.ref : "Válido hasta el " + valeHasta(p) + " (plazo de ejemplo)"}</p></section>
+<p style="font-size:15px;line-height:1.4"><strong>${ESTADO_CLIENTE[p.estado]}</strong><br>A nombre de ${h(p.nombre)}<br>${enLinea ? "Referencia del pago: " + p.ref : "Válido hasta el " + valeHasta(p) + " (plazo de ejemplo)"}</p></section>
 <section class="seccion" style="padding-top:20px"><h2 class="t" style="font-size:24px">Qué sigue</h2>
 <ol style="padding-left:22px;line-height:1.5;display:flex;flex-direction:column;gap:6px"><li>Ve al almacén con este código.</li><li>Muéstralo en el mostrador: ya sabemos qué pediste.</li><li>${enLinea ? "Revisas y te llevas tu pedido: ya está pago." : "Revisas, pagas en caja y te llevas tu pedido."}</li></ol>
 <p class="por-decidir">Por decidir con el almacén: si el pedido aparta la mercancía y por cuánto tiempo. Aquí se le dirá al cliente.</p></section>
@@ -561,8 +562,36 @@ ${p.items.map(i => `<p class="linea raya"><span>${i.cant} × ${h(i.nombre)}</spa
 <p style="font-size:15px;line-height:1.45">${DIRECCION}<br>[HORARIO DE ATENCIÓN]</p>
 <a class="btn grande" href="${COMO_LLEGAR}" target="_blank" rel="noopener">Cómo llegar</a>
 <div class="rejilla-2">${pronto("Guardar imagen", "Guardar el código como imagen todavía no está en el prototipo.")}<a class="btn borde" href="${WHATSAPP}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar al almacén por WhatsApp</a></div>
+<a style="display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:600" href="#/mis-pedidos">Ver mis pedidos</a>
 </section>
 <p class="nota-pie">En el mostrador, el vendedor busca el código en el <a href="#/panel/pedidos/${p.cod}">panel del almacén</a> y factura en Loggro.</p>
+</main></div>`
+  };
+}
+
+/* ───────── Mis pedidos (lo que ve el cliente) ─────────
+   El prototipo no tiene cuentas: muestra los pedidos hechos en este navegador (los de ejemplo del panel no son del cliente). */
+const ESTADO_CLIENTE = { alistar: "Lo estamos alistando", listo: "Listo para recoger", entregado: "Entregado", vencido: "Venció sin recoger" };
+const misPedidos = () => estado.pedidos.filter(p => +p.cod.slice(3) >= 4827);
+let errorCodigo = "";
+function vistaMisPedidos() {
+  const l = misPedidos(), unidades = p => p.items.reduce((s, i) => s + i.cant, 0);
+  return {
+    t: "Mis pedidos", html: `<div class="pag">${cab("#/", "Inicio", true, '<h1 class="t" style="font-size:30px;padding:0 4px 8px">Mis pedidos</h1>')}
+<main class="angosto" style="max-width:720px">
+<section class="seccion">${l.length ? l.map(p => `<article class="caja pedido-mio">
+<div class="fila-titulo"><h2 class="t" style="font-size:26px;letter-spacing:.03em">${p.cod}</h2><span class="est ${p.estado}">${ESTADO_CLIENTE[p.estado]}</span></div>
+<p class="suave" style="font-size:15px">${cuando(p.fecha)} · ${plural(unidades(p), "unidad", "unidades")} · ${p.pago === "linea" ? "Pagado en línea" : p.estado === "entregado" ? "Pagado en el local" : "Se paga en el local"}</p>
+<p style="font-size:15px;line-height:1.4">${p.items.map(i => i.cant + " × " + h(i.nombre)).join("<br>")}</p>
+<div class="fila-titulo separado"><p style="font-size:20px;font-weight:700">${plata(p.total)}</p><a class="btn${p.estado === "entregado" || p.estado === "vencido" ? " borde" : ""}" href="#/pedido/${p.cod}">Ver el código</a></div>
+</article>`).join("") : '<div class="vacio" style="margin:0"><p>Todavía no has hecho pedidos desde este celular o computador.</p><a class="btn" href="#/buscar">Ver productos</a></div>'}</section>
+<section class="seccion" style="padding-top:0"><form class="caja" data-form="miCodigo" novalidate>
+<h2 style="font-size:17px">¿Hiciste el pedido en otro celular?</h2>
+<label class="rotulo" for="miCod">Escribe el código del pedido</label>
+<div class="buscador"><input id="miCod" class="campo" type="text" placeholder="CC-4827" autocomplete="off" autocapitalize="characters"${errorCodigo ? ' aria-invalid="true" aria-describedby="err-miCod"' : ""}><button class="btn" style="flex:none">Buscar</button></div>
+${errorCodigo ? `<p class="error" id="err-miCod">${h(errorCodigo)}</p>` : ""}
+</form></section>
+<p class="nota-pie">Prototipo: aquí salen los pedidos hechos en este navegador. Por decidir para la tienda real: cómo reconoce el cliente sus pedidos sin crear cuenta (por ejemplo, con el código y su número de celular).</p>
 </main></div>`
   };
 }
@@ -678,7 +707,7 @@ ${detalle}
 }
 
 /* ───────── Rutas y pintado ───────── */
-const RUTAS = { "": vistaInicio, buscar: vistaBuscar, producto: vistaProducto, tablero: vistaTablero, carrito: vistaCarrito, pago: vistaPago, pedido: vistaPedido, panel: vistaPanel };
+const RUTAS = { "": vistaInicio, buscar: vistaBuscar, producto: vistaProducto, tablero: vistaTablero, carrito: vistaCarrito, pago: vistaPago, pedido: vistaPedido, "mis-pedidos": vistaMisPedidos, panel: vistaPanel };
 function ruta() {
   const [camino, consulta] = location.hash.replace(/^#\/?/, "").split("?");
   return { partes: camino.split("/").filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } }), q: new URLSearchParams(consulta || "") };
@@ -759,6 +788,12 @@ const FORMAS = {
   nada() { },
   buscarInicio() { const q = $("q").value.trim(); location.hash = "#/buscar" + (q ? "?q=" + encodeURIComponent(q) : ""); },
   codigo() { const c = $("cod").value.trim().toUpperCase(); if (c) location.hash = "#/panel/pedidos/" + encodeURIComponent(/^\d+$/.test(c) ? "CC-" + c : c); },
+  miCodigo() {
+    const c = $("miCod").value.trim().toUpperCase(), cod = /^\d+$/.test(c) ? "CC-" + c : c;
+    if (buscarPedido(cod)) { errorCodigo = ""; location.hash = "#/pedido/" + cod; return; }
+    errorCodigo = c ? "No encontramos el pedido " + cod + ". Revisa el código o pregúntanos por WhatsApp." : "Escribe el código del pedido. Ejemplo: CC-4827.";
+    dibujar(true); $("miCod").value = c; $("miCod").focus();
+  },
   pedido: generarPedido,
   oferta: crearOferta
 };
@@ -788,7 +823,7 @@ document.addEventListener("change", e => {
 window.addEventListener("hashchange", () => {
   if (!history.state) history.replaceState({ n: profundidad + 1 }, "");
   profundidad = history.state.n;
-  cantProd = 1; errores = {}; of.error = ""; pagoRechazado = false; dibujar(false); });
+  cantProd = 1; errores = {}; of.error = ""; pagoRechazado = false; errorCodigo = ""; dibujar(false); });
 
 let profundidad = 0;
 if (!history.state) history.replaceState({ n: 0 }, "");
