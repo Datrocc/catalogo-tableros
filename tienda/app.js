@@ -217,7 +217,7 @@ function vistaInicio() {
 <a class="carro" href="#/carrito" aria-label="Ver carrito, ${plural(lineas().length, "producto", "productos")}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span>${lineas().length}</span></a></div>
 <form data-form="buscarInicio" role="search" style="display:flex;flex-direction:column;gap:6px">
 <label for="q">Busca por nombre</label>
-<div class="buscador"><input id="q" type="search" placeholder="Bisagra, Sonoma, tornillo" autocomplete="off"><button>Buscar</button></div>
+<div class="buscador"><div class="con-sug"><input id="q" type="search" placeholder="Bisagra, Sonoma, tornillo" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list"><ul id="sug" class="sug" role="listbox" aria-label="Sugerencias" hidden></ul></div><button>Buscar</button></div>
 </form>
 </header>
 <main>
@@ -248,6 +248,38 @@ function vistaInicio() {
 </footer></div>`
   };
 }
+
+/* ───────── Sugerencias mientras se escribe en el buscador del inicio ───────── */
+let sugActiva = -1;
+function cerrarSugerencias() { const ul = $("sug"); if (ul && !ul.hidden) { ul.hidden = true; sugActiva = -1; $("q").setAttribute("aria-expanded", "false"); $("q").removeAttribute("aria-activedescendant"); } }
+function sugerir() {
+  const inp = $("q"), ul = $("sug"); if (!inp || !ul) return;
+  const w = sinTildes(inp.value.trim()).split(/\s+/).filter(Boolean);
+  if (!w.length) return cerrarSugerencias();
+  /* Primero los que tienen una palabra que empieza por lo escrito; después, por nombre. */
+  const empieza = x => sinTildes(x.nombre).split(" ").some(p => p.startsWith(w[0])) ? 1 : 0;
+  const l = fichas().filter(x => w.every(p => x.texto.includes(p))).sort((a, b) => empieza(b) - empieza(a) || a.nombre.localeCompare(b.nombre, "es"));
+  const top = l.slice(0, 6);
+  ul.innerHTML = !l.length ? '<li class="nada">No hay productos con ese nombre.</li>'
+    : top.map((x, i) => `<li role="option" id="sug-${i}" aria-selected="false"><a href="${x.a.url}" tabindex="-1">${x.a.foto ? `<img src="${x.a.foto}" alt="">` : dibujo(x.a.cod, "mini")}<span>${h(x.nombre)}</span><b>${plata(x.precio)}</b></a></li>`).join("")
+    + (l.length > top.length ? `<li role="option" id="sug-${top.length}" aria-selected="false"><a class="todos" href="#/buscar?q=${encodeURIComponent(inp.value.trim())}" tabindex="-1">Ver los ${l.length} resultados</a></li>` : "");
+  sugActiva = -1; ul.hidden = false; inp.setAttribute("aria-expanded", "true"); inp.removeAttribute("aria-activedescendant");
+}
+function moverSugerencia(paso) {
+  const ops = [...document.querySelectorAll("#sug li[role=option]")]; if (!ops.length) return;
+  sugActiva = (sugActiva + paso + ops.length + (sugActiva < 0 && paso < 0 ? 1 : 0)) % ops.length;
+  ops.forEach((li, i) => li.setAttribute("aria-selected", String(i === sugActiva)));
+  $("q").setAttribute("aria-activedescendant", ops[sugActiva].id); ops[sugActiva].scrollIntoView({ block: "nearest" });
+}
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "q") return;
+  const abierta = $("sug") && !$("sug").hidden;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!abierta) sugerir(); else moverSugerencia(e.key === "ArrowDown" ? 1 : -1); }
+  else if (e.key === "Escape" && abierta) { e.preventDefault(); cerrarSugerencias(); }
+  else if (e.key === "Enter" && abierta && sugActiva >= 0) { e.preventDefault(); location.hash = document.querySelector("#sug li[aria-selected=true] a").getAttribute("href"); }
+});
+document.addEventListener("focusin", e => { if (e.target.id === "q") sugerir(); else if (!e.target.closest(".con-sug")) cerrarSugerencias(); });
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".con-sug")) cerrarSugerencias(); });
 
 /* ───────── Buscar ───────── */
 const fq = { q: "", cat: "", ofertas: false, hoy: false, orden: "menor" };
@@ -733,7 +765,8 @@ const FORMAS = {
 document.addEventListener("submit", e => { const f = e.target.dataset.form; if (f) { e.preventDefault(); FORMAS[f](); } });
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.id === "q2") { fq.q = t.value; cambioBusqueda(false); }
+  if (t.id === "q") sugerir();
+  else if (t.id === "q2") { fq.q = t.value; cambioBusqueda(false); }
   else if (t.id === "nom") form.nom = t.value;
   else if (t.id === "cel") form.cel = t.value;
   else if (t.id === "ofPrecio") of.precio = t.value;

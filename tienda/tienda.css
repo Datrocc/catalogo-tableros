@@ -241,3 +241,14 @@ a.abre { display: block; flex: none; color: inherit; text-decoration: none; }
 /* Mapa y enlace de cómo llegar. */
 iframe.mapa { border: 0; display: block; }
 .pie .par a { min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #6F7F78; color: #fff; font-weight: 600; text-decoration: none; }
+
+/* Sugerencias del buscador del inicio. */
+.con-sug { position: relative; flex: 1; min-width: 0; display: flex; }
+.sug { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; color: var(--tinta); border: 1px solid var(--linea); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .28); max-height: min(70vh, 420px); overflow-y: auto; }
+.cab .sug a { min-height: 52px; gap: 10px; padding: 4px 8px; border-radius: 6px; color: var(--tinta); font-weight: 500; font-size: 15px; line-height: 1.25; }
+.sug li[aria-selected="true"] a, .sug a:hover { background: var(--verde-claro); }
+.sug img, .sug svg { flex: none; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: #EEF1EE; }
+.sug span { flex: 1; min-width: 0; }
+.sug b { white-space: nowrap; }
+.cab .sug a.todos { justify-content: center; color: var(--verde); font-weight: 700; }
+.sug .nada { padding: 12px 8px; color: var(--suave); font-size: 15px; }
