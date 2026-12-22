@@ -28,13 +28,19 @@ Necesita internet para las letras y para la vista 3D (three.js se carga de un CD
 | Ficha de producto | `#/producto/100245` |
 | Ficha de tablero con vista 3D | `#/tablero/28` |
 | Carrito y pedido para pagar en el local | `#/carrito` |
+| Pago en línea simulado | `#/pago` (con algo en el carrito) |
 | Código del pedido | `#/pedido/CC-4827` (después de generarlo) |
+| Mis pedidos (cliente) | `#/mis-pedidos` |
 | Panel: productos, ofertas | `#/panel` |
 | Panel: pedidos y compras | `#/panel/pedidos` |
 
-Funciona de verdad dentro del navegador: buscar, filtrar, agregar al carrito, generar el pedido con su código, publicar u ocultar productos, crear y terminar ofertas, marcar pedidos como alistados o entregados.
+Publicado en https://datrocc.github.io/catalogo-tableros/tienda/ (GitHub Pages, rama `main`). Al cambiar un archivo hay que subir el número `?v=` de `index.html` para que los navegadores no usen la copia vieja.
 
-Solo muestra un aviso: pago en línea, subir fotos y Excel, actualizar desde Loggro, mapa, buzón, «Avísame» y guardar el código como imagen. El código QR es un dibujo.
+Funciona de verdad dentro del navegador: buscar con sugerencias, filtrar, agregar al carrito desde cualquier tarjeta, generar el pedido con su código, ver «Mis pedidos», publicar u ocultar productos, crear y terminar ofertas, marcar pedidos como alistados o entregados. Los enlaces de WhatsApp van al número del almacén y «Cómo llegar» abre el mapa.
+
+El pago en línea es una simulación: explica que ahí se abre la ventana de Wompi y deja escoger pago aprobado o rechazado, sin pedir datos de pago.
+
+Solo muestra un aviso: subir fotos y Excel, actualizar desde Loggro, buzón, «Avísame» y guardar el código como imagen. El código QR es un dibujo. Las imágenes de los productos son dibujos hechos por código, no fotos.
 
 ## Archivos
 
